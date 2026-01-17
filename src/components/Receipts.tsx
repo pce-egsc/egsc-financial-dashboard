@@ -2,7 +2,7 @@ import * as React from "react"
 import { Quote, Shuffle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 function seededShuffle<T>(arr: T[], seed: number): T[] {
   const a = [...arr]
@@ -18,7 +18,21 @@ function seededShuffle<T>(arr: T[], seed: number): T[] {
   return a
 }
 
-export function Receipts({ quotes }: { quotes: string[] }) {
+export function Receipts({
+  quotes,
+  title = "Advocacy receipts",
+  description,
+  emptyText = "No quotes found in the comments columns.",
+  maxHeight = 360,
+  className
+}: {
+  quotes: string[]
+  title?: string
+  description?: string
+  emptyText?: string
+  maxHeight?: number
+  className?: string
+}) {
   const [seed, setSeed] = React.useState(0)
 
   const deck = React.useMemo(() => {
@@ -29,12 +43,15 @@ export function Receipts({ quotes }: { quotes: string[] }) {
   }, [quotes, seed])
 
   return (
-    <Card className="h-full">
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2">
-          <Quote className="h-4 w-4 opacity-80" />
-          Advocacy receipts
-        </CardTitle>
+    <Card className={className}>
+      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2">
+            <Quote className="h-4 w-4 opacity-80" />
+            {title}
+          </CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+        </div>
         <Button variant="outline" size="sm" onClick={() => setSeed((s) => s + 1)}>
           <Shuffle className="h-4 w-4" />
           Shuffle
@@ -42,9 +59,9 @@ export function Receipts({ quotes }: { quotes: string[] }) {
       </CardHeader>
       <CardContent className="pt-0">
         {!deck.length ? (
-          <div className="text-sm text-muted-foreground">No quotes found in the comments columns.</div>
+          <div className="text-sm text-muted-foreground">{emptyText}</div>
         ) : (
-          <div className="max-h-[360px] space-y-2 overflow-auto pr-2">
+          <div className="space-y-2 overflow-auto pr-2" style={{ maxHeight }}>
             {deck.map((q, i) => (
               <div
                 key={`${i}-${q.slice(0, 16)}`}
