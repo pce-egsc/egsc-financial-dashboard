@@ -106,5 +106,5 @@ Profile: Product-minded, UI-focused, fast feedback loops.
 Responsibilities
 
 - Ensures `vibe-kanban-web-companion` stays wired into `src/main.tsx`.
-- Ensures `@babel/plugin-transform-react-jsx-source` stays enabled in development (`vite.config.ts`) so components can be traced back to source.
+- Ensures the dev build continues to expose component source locations so Vibe Kanban can jump to the right file/line.
 - Uses the companion overlay / interaction affordances to jump from rendered UI → component source and iterate quickly.

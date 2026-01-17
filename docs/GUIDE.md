@@ -40,7 +40,7 @@ If you change parsing rules, validate against `financial_survey_raw_data.csv` (t
 This repo includes the Vibe Kanban Web Companion for point-and-click navigation from the running app to source code:
 
 - `src/main.tsx` renders `<VibeKanbanWebCompanion />` (dev-only behavior)
-- `vite.config.ts` enables `@babel/plugin-transform-react-jsx-source` in development so components report file/line info
+- `vite.config.ts` defines `process.env.NODE_ENV` so the companion can stay dev-only
 - Use it: click the floating VK button to enter targeting mode (or hold `Alt`), then click an element to surface its component/source info in the Vibe Kanban parent frame.
 - Dev server: `npm run dev` binds to `http://localhost:5173` (fixed) and `0.0.0.0` for embed/reachability.
 

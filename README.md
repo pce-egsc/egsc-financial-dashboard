@@ -24,7 +24,7 @@ Vite runs on `http://localhost:5173` (fixed port). If you’re running inside Vi
 This app includes `vibe-kanban-web-companion` for dev-only “click to open in editor” workflows when running inside Vibe Kanban.
 
 - Entry point: `src/main.tsx` renders `<VibeKanbanWebCompanion />`
-- Vite config: `vite.config.ts` enables `@babel/plugin-transform-react-jsx-source` in development
+- Vite config: `vite.config.ts` defines `process.env.NODE_ENV` so the companion can stay dev-only
 - Use it: click the floating VK button to enter targeting mode (or hold `Alt`), then click an element to send its component/source info to the Vibe Kanban parent frame.
 
 Build:

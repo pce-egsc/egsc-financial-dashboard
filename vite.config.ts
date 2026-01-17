@@ -6,13 +6,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     "process.env.NODE_ENV": JSON.stringify(mode)
   },
-  plugins: [
-    react({
-      babel: {
-        plugins: mode === "development" ? ["@babel/plugin-transform-react-jsx-source"] : []
-      }
-    })
-  ],
+  plugins: [react()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url))
