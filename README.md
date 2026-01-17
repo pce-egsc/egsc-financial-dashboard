@@ -17,6 +17,14 @@ npm install
 npm run dev
 ```
 
+## Vibe Kanban Web Companion (point-and-click edit)
+
+This app includes `vibe-kanban-web-companion` for dev-only “click to open in editor” workflows when running inside Vibe Kanban.
+
+- Entry point: `src/main.tsx` renders `<VibeKanbanWebCompanion />`
+- Vite config: `vite.config.ts` enables `@babel/plugin-transform-react-jsx-source` in development
+- Use it: click the floating VK button to enter targeting mode (or hold `Alt`), then click an element to send its component/source info to the Vibe Kanban parent frame.
+
 Build:
 
 ```bash
@@ -52,4 +60,3 @@ Zip → lat/lon mapping lives in `src/utils/zipGeo.ts`. Add more zip centroids t
 
 - This is self-reported survey data; some fields will be missing or inconsistent.
 - The dashboard surfaces “coverage” counts so you can see how many responses contributed to each view.
-
