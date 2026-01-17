@@ -25,12 +25,13 @@
     "react-leaflet": "^4.2.1",
     "recharts": "^2.15.0",
     "tailwind-merge": "^2.6.0",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "vibe-kanban-web-companion": "^0.0.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
-    "@types/node": "^22.10.10",
     "@types/leaflet": "^1.9.15",
+    "@types/node": "^22.10.10",
     "@types/papaparse": "^5.3.16",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
