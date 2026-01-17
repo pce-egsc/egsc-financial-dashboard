@@ -17,6 +17,8 @@ npm install
 npm run dev
 ```
 
+Vite runs on `http://localhost:5173` (fixed port). If you’re running inside Vibe Kanban and it reports “no dev server running”, confirm the dev server is started for the current worktree and that Vibe Kanban is pointing at `http://localhost:5173`.
+
 ## Vibe Kanban Web Companion (point-and-click edit)
 
 This app includes `vibe-kanban-web-companion` for dev-only “click to open in editor” workflows when running inside Vibe Kanban.

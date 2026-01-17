@@ -4,6 +4,7 @@
 
 - Check `docs/` before starting work.
 - After any task, add a new file in `docs/changelog/` with the required headings and `[x]` / `[ ]` lists.
+  - If Vibe Kanban reports “no dev server running”, confirm you started the dev server for the current task worktree.
 
 ## Project layout
 
@@ -41,6 +42,7 @@ This repo includes the Vibe Kanban Web Companion for point-and-click navigation 
 - `src/main.tsx` renders `<VibeKanbanWebCompanion />` (dev-only behavior)
 - `vite.config.ts` enables `@babel/plugin-transform-react-jsx-source` in development so components report file/line info
 - Use it: click the floating VK button to enter targeting mode (or hold `Alt`), then click an element to surface its component/source info in the Vibe Kanban parent frame.
+- Dev server: `npm run dev` binds to `http://localhost:5173` (fixed) and `0.0.0.0` for embed/reachability.
 
 ## Map approach
 
