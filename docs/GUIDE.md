@@ -4,6 +4,7 @@
 
 - Check `docs/` before starting work.
 - After any task, add a new file in `docs/changelog/` with the required headings and `[x]` / `[ ]` lists.
+  - If Vibe Kanban reports “no dev server running”, confirm you started the dev server for the current task worktree.
 
 ## Project layout
 
@@ -34,6 +35,15 @@ If you change parsing rules, validate against `financial_survey_raw_data.csv` (t
 2. Add a new card to `src/components/Dashboard.tsx`.
 3. Prefer shadcn/ui `Card`, `Select`, and `Slider` patterns for consistent “vibe-kanban” aesthetics.
 
+## Vibe Kanban workflow
+
+This repo includes the Vibe Kanban Web Companion for point-and-click navigation from the running app to source code:
+
+- `src/main.tsx` renders `<VibeKanbanWebCompanion />` (dev-only behavior)
+- `vite.config.ts` defines `process.env.NODE_ENV` so the companion can stay dev-only
+- Use it: click the floating VK button to enter targeting mode (or hold `Alt`), then click an element to surface its component/source info in the Vibe Kanban parent frame.
+- Dev server: `npm run dev` binds to `http://localhost:5173` (fixed) and `0.0.0.0` for embed/reachability.
+
 ## Map approach
 
 No external GeoJSON is used. Instead, `src/utils/zipGeo.ts` contains a curated list of zip centroids and the map renders `CircleMarker` bubbles.
@@ -41,4 +51,3 @@ No external GeoJSON is used. Instead, `src/utils/zipGeo.ts` contains a curated l
 ## Docs cache
 
 Context7 documentation snapshots are stored at `docs/mcp/context7-pce-financial-dashboard-docs.md`.
-

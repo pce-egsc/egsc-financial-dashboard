@@ -97,3 +97,14 @@ Segmenter requests KSoC-specific data from cleaned_data.json.
 StatMaster calculates Rent Burden for KSoC vs. Non-KSoC.
 
 ReportWriter generates ksoc_analysis_report.md using the stats provided.
+
+🧭 5. The UI Iteration Agent (Agent: VibeNavigator)
+
+Role: Speeds up UI iteration using Vibe Kanban’s point-and-click “open in editor” flow.
+Profile: Product-minded, UI-focused, fast feedback loops.
+
+Responsibilities
+
+- Ensures `vibe-kanban-web-companion` stays wired into `src/main.tsx`.
+- Ensures the dev build continues to expose component source locations so Vibe Kanban can jump to the right file/line.
+- Uses the companion overlay / interaction affordances to jump from rendered UI → component source and iterate quickly.
