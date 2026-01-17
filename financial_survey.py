@@ -2,13 +2,27 @@ import pandas as pd
 import numpy as np
 import re
 import matplotlib.pyplot as plt
+from pathlib import Path
+
+MISSING_MARKERS = {
+    "",
+    "na",
+    "n/a",
+    "none",
+    "nil",
+    "no",
+    "not applicable",
+    "prefer not to say",
+}
 
 def clean_currency(val):
     """
     Cleans currency strings (e.g., '$28,000', '700-800', '1500 (approx)') 
     into float values. Returns NaN if unparseable.
     """
-    if pd.isna(val) or val == '':
+    if pd.isna(val):
+        return np.nan
+    if isinstance(val, str) and val.strip().lower() in MISSING_MARKERS:
         return np.nan
     
     # Convert to string
@@ -52,27 +66,60 @@ def is_ksoc(dept):
 
 # --- Main Analysis Script --- 
 
-# Load Data
+# Load Data (prefer the app's public CSV, fallback to legacy filenames)
+candidate_paths = [
+    Path("public/financial_survey_raw_data.csv"),
+    Path("financial_survey_raw_data.csv"),
+    Path("V2 of Streamlined Student Financial Survey 2025.csv"),
+]
+csv_path = next((p for p in candidate_paths if p.exists()), None)
+if csv_path is None:
+    print("Error loading CSV: no known CSV file found.")
+    print("Tried:", ", ".join(str(p) for p in candidate_paths))
+    exit()
+
 try:
-    df = pd.read_csv('V2 of Streamlined Student Financial Survey 2025.csv')
+    df = pd.read_csv(csv_path)
 except Exception as e:
-    print(f"Error loading CSV: {e}")
+    print(f"Error loading CSV ({csv_path}): {e}")
     exit()
 
 # Normalize columns strips whitespace
 df.columns = df.columns.str.strip()
 
-# Precise Column Mapping based on CSV inspection
-COL_DEPT = "What department is your graduate degree program in?"
-# Salary column has newlines/extra text, so we find it dynamically
-COL_SALARY = next((c for c in df.columns if c.startswith("What is your current yearly salary")), None)
-COL_STRESS = "On a scale of 1-10, how financially stressed are you?"
-COL_RENT = "How much do you pay for rent/mortgage each month (not including utilities)?"
-COL_FUNDING = "Please select your current funding sources"
+def pick_column(*candidates):
+    for c in candidates:
+        if not c:
+            continue
+        if c in df.columns:
+            return c
+    return None
+
+# Column mapping (new headers, with fallbacks to legacy survey question text)
+COL_DEPT = pick_column(
+    "student-department",
+    "What department is your graduate degree program in?",
+)
+COL_SALARY = pick_column(
+    "yearly-salary-pretax",
+    next((c for c in df.columns if c.startswith("What is your current yearly salary")), None),
+)
+COL_STRESS = pick_column(
+    "financial-stress-score",
+    "On a scale of 1-10, how financially stressed are you?",
+)
+COL_RENT = pick_column(
+    "monthly-rent-cost",
+    "How much do you pay for rent/mortgage each month (not including utilities)?",
+)
+COL_FUNDING = pick_column(
+    "funding-sources",
+    "Please select your current funding sources",
+)
 
 # Verify columns exist
 required_columns = [COL_DEPT, COL_SALARY, COL_STRESS, COL_RENT, COL_FUNDING]
-missing = [c for c in required_columns if c not in df.columns]
+missing = [c for c in required_columns if not c or c not in df.columns]
 if missing:
     print(f"Error: Missing columns in CSV: {missing}")
     # Fallback/Debug: Print available columns

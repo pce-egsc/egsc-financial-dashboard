@@ -39,6 +39,16 @@ const MISSING_MARKERS = new Set([
   "prefer not to say"
 ])
 
+function normalizeHeaderKey(key: string): string {
+  return key
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
 function asCleanString(value: unknown): string {
   if (value == null) return ""
   if (typeof value === "string") return value.trim()
@@ -142,8 +152,9 @@ export function standardizeResidency(value: unknown): Residency {
   const s = raw.toLowerCase()
 
   if (s.includes("international")) return "International"
-  if (s.includes("utah") || s.includes("resident") || s.includes("in-state")) return "In-state"
-  if (s.includes("non-resident") || s.includes("out-of-state")) return "Out-of-state"
+  if (s.includes("non-resident") || s.includes("nonresident") || s.includes("out-of-state")) return "Out-of-state"
+  if (s.includes("in-state") || s.includes("utah")) return "In-state"
+  if (s === "resident") return "In-state"
   return "Unknown"
 }
 
@@ -216,24 +227,53 @@ function resolveColumnKeys(rows: RawRow[]): ColumnKeys {
   const allKeys = new Set<string>()
   for (const row of rows) Object.keys(row).forEach((k) => allKeys.add(k))
   const keys = [...allKeys]
-  const pick = (includes: string) => keys.find((k) => k.toLowerCase().includes(includes)) ?? null
+  const normalized = keys.map((key) => ({ key, norm: normalizeHeaderKey(key) }))
+  const pick = (...candidates: string[]) => {
+    for (const candidate of candidates) {
+      const normCandidate = normalizeHeaderKey(candidate)
+      const exact = normalized.find((k) => k.norm === normCandidate)
+      if (exact) return exact.key
+      const partial = normalized.find((k) => k.norm.includes(normCandidate))
+      if (partial) return partial.key
+    }
+    return null
+  }
 
   return {
-    residencyKey: pick("residency status"),
-    departmentKey: pick("graduate degree program"),
-    zipKey: pick("zip code"),
-    stressKey: pick("financially stressed"),
-    salaryKey: pick("current yearly salary"),
-    rentKey: pick("pay for rent/mortgage each month"),
-    utilitiesKey: pick("utilities each month"),
-    nonAccommodationTotalKey: pick("non-accommodation monthly expenses"),
-    groceriesKey: pick("groceries and dining out monthly"),
-    transportationKey: pick("transportation monthly"),
-    educationKey: pick("education expenses monthly"),
-    healthcareKey: pick("health care expenses monthly"),
-    debtKey: pick("debt payments monthly"),
-    discretionaryKey: pick("discretionary spending monthly"),
-    commentKeys: keys.filter((k) => k.toLowerCase().includes("comment") || k.toLowerCase().includes("thought"))
+    residencyKey: pick("residency-status", "residency status"),
+    departmentKey: pick("student-department", "student department", "graduate degree program"),
+    zipKey: pick("zip-code", "zip code"),
+    stressKey: pick("financial-stress-score", "financial stress", "financially stressed"),
+    salaryKey: pick("yearly-salary-pretax", "current yearly salary", "yearly salary", "annual salary"),
+    rentKey: pick("monthly-rent-cost", "monthly rent", "rent mortgage each month", "pay for rent/mortgage each month"),
+    utilitiesKey: pick("monthly-utilities-cost", "utilities each month", "monthly utilities", "utilities"),
+    nonAccommodationTotalKey: pick(
+      "total-monthly-expenses-non-housing",
+      "non accommodation monthly expenses",
+      "non-accommodation monthly expenses",
+      "non housing monthly expenses"
+    ),
+    groceriesKey: pick("monthly-food-cost", "groceries and dining out monthly", "food monthly", "groceries"),
+    transportationKey: pick(
+      "monthly-transport-cost",
+      "transportation monthly",
+      "transportation costs monthly",
+      "monthly transportation"
+    ),
+    educationKey: pick("monthly-education-cost", "education expenses monthly", "monthly education", "education monthly"),
+    healthcareKey: pick(
+      "monthly-healthcare-cost",
+      "health care expenses monthly",
+      "healthcare monthly",
+      "monthly healthcare"
+    ),
+    debtKey: pick("monthly-debt-payment", "debt payments monthly", "monthly debt", "debt monthly"),
+    discretionaryKey: pick(
+      "monthly-discretionary-cost",
+      "discretionary spending monthly",
+      "discretionary monthly"
+    ),
+    commentKeys: keys.filter((k) => normalizeHeaderKey(k).includes("comment") || normalizeHeaderKey(k).includes("thought"))
   }
 }
 
@@ -377,4 +417,3 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
     }
   })
 }
-
