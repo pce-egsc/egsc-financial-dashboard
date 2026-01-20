@@ -1,6 +1,6 @@
 # PCE Financial Dashboard
 
-A dark-mode financial advocacy dashboard for graduate students. It ingests an anonymous, messy, human-entered CSV and visualizes rent burden, net disposable income, and stress to support stipend advocacy.
+A dark-mode financial advocacy dashboard for graduate students. It loads anonymized survey results from Supabase and visualizes rent burden, net disposable income, and stress to support stipend advocacy.
 
 ## What’s inside
 
@@ -34,10 +34,11 @@ npm run build
 npm run preview
 ```
 
-## Data file
+## Data source
 
-- Expected location: `public/financial_survey_raw_data.csv`
-- This repo also keeps a copy at `financial_survey_raw_data.csv` for reference.
+- Shared dashboard data loads from Supabase (view: `survey_responses_dashboard`).
+- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your environment (see `.env.example`).
+- Without Supabase env vars, the dashboard shows only locally-stored submissions (if any).
 
 ## Cleaning & KPIs
 

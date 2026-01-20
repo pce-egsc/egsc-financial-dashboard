@@ -1,28 +1,7 @@
-import Papa from "papaparse"
-
 import type { CleanRow } from "@/utils/cleanData"
-import { cleanData, standardizeDepartment, standardizeResidency } from "@/utils/cleanData"
+import { standardizeDepartment, standardizeResidency } from "@/utils/cleanData"
 import { getLocalCleanRows } from "@/utils/localSubmissions"
 import { getSupabaseClient, hasSupabaseEnv } from "@/utils/supabaseClient"
-
-export async function loadSurveyFromPublicCsv(path = "/financial_survey_raw_data.csv"): Promise<CleanRow[]> {
-  const res = await fetch(path)
-  if (!res.ok) throw new Error(`Failed to fetch CSV: ${res.status} ${res.statusText}`)
-  const text = await res.text()
-
-  const parsed = Papa.parse<Record<string, unknown>>(text, {
-    header: true,
-    skipEmptyLines: true,
-    transformHeader: (h) => h.replace(/^\uFEFF/, "").trim()
-  })
-
-  if (parsed.errors?.length) {
-    const first = parsed.errors[0]
-    throw new Error(`CSV parse error: ${first.message} (row ${first.row})`)
-  }
-
-  return cleanData(parsed.data)
-}
 
 type SupabaseDashboardRow = {
   id: string
@@ -130,18 +109,13 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
   }))
 }
 
-export async function loadSurvey(): Promise<{ source: "supabase" | "csv"; rows: CleanRow[] }> {
+export type SurveySource = "supabase" | "local"
+
+export async function loadSurvey(): Promise<{ source: SurveySource; rows: CleanRow[] }> {
   const localRows = getLocalCleanRows()
 
-  if (hasSupabaseEnv()) {
-    try {
-      const rows = await loadSurveyFromSupabaseDashboard()
-      return { source: "supabase", rows: [...rows, ...localRows] }
-    } catch {
-      // Fall through to CSV for local/offline dev if Supabase isn't reachable.
-    }
-  }
+  if (!hasSupabaseEnv()) return { source: "local", rows: localRows }
 
-  const rows = await loadSurveyFromPublicCsv()
-  return { source: "csv", rows: [...rows, ...localRows] }
+  const rows = await loadSurveyFromSupabaseDashboard()
+  return { source: "supabase", rows: [...rows, ...localRows] }
 }

@@ -16,7 +16,7 @@ import { Circle, MapContainer, TileLayer, Tooltip as LeafletTooltip, ZoomControl
 import { AlertTriangle, BadgeDollarSign, Brain, ChevronDown, Home, Loader2, MapPin, Percent, Plus, SlidersHorizontal } from "lucide-react"
 
 import type { CleanRow, Residency } from "@/utils/cleanData"
-import { loadSurvey } from "@/utils/loadSurvey"
+import { type SurveySource, loadSurvey } from "@/utils/loadSurvey"
 import { hasSupabaseEnv } from "@/utils/supabaseClient"
 import {
   mean,
@@ -487,7 +487,7 @@ function ExpenseCoverageTooltip({
 export default function Dashboard() {
   const [rows, setRows] = React.useState<CleanRow[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
-  const [dataSource, setDataSource] = React.useState<"supabase" | "csv" | null>(null)
+  const [dataSource, setDataSource] = React.useState<SurveySource | null>(null)
 
   const [filtersOpen, setFiltersOpen] = React.useState(true)
   const [departmentFilter, setDepartmentFilter] = React.useState<string[]>([])
@@ -1367,7 +1367,7 @@ export default function Dashboard() {
               </>
             ) : (
               <>
-                Loading CSV from <code>/public</code>…
+                Supabase not configured — loading local submissions…
               </>
             )}
           </CardContent>
@@ -1392,7 +1392,7 @@ export default function Dashboard() {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-muted/30">
-              Data source: <span className="ml-1 font-mono text-[11px]">{dataSource ?? (hasSupabaseEnv() ? "supabase" : "csv")}</span>
+              Data source: <span className="ml-1 font-mono text-[11px]">{dataSource ?? "—"}</span>
             </Badge>
             {localCount ? (
               <Badge className="bg-muted/30">
@@ -1400,6 +1400,16 @@ export default function Dashboard() {
               </Badge>
             ) : null}
           </div>
+
+          {!hasSupabaseEnv() && rows.length === 0 ? (
+            <Card>
+              <CardContent className="py-6 text-sm text-muted-foreground">
+                Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to load shared dashboard data from
+                Supabase.
+              </CardContent>
+            </Card>
+          ) : null}
+
 	          <section
 	            className={cn(
 	              "grid w-full grid-cols-1 items-stretch gap-4",

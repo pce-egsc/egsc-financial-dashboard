@@ -41,14 +41,14 @@ After completing a task, you must create a changelog entry in `docs/changelog/<t
 | **Icons** | lucide-react | |
 | **Charts** | recharts | ResponsiveContainer, BarChart, ScatterChart, XAxis, YAxis, Tooltip, Legend |
 | **Maps** | react-leaflet | Zip Code choropleth or bubble map |
-| **Data Parser**| papaparse | For CSV ingestion |
+| **Data Source** | Supabase | Dashboard reads from `survey_responses_dashboard` via `@supabase/supabase-js` |
 
 ---
 
 ## 4. Feature Specifications
 
 ### A. Data Ingestion & Cleaning (`utils/cleanData.ts`)
-The input CSV (`/public/financial_survey_raw_data.csv`) contains messy, human-entered data. You must implement robust Regex logic for the following columns:
+Survey responses contain messy, human-entered data (historically sourced from CSV and/or form submissions). You must implement robust Regex logic for the following columns:
 
 1.  **Salary** (*"What is your current yearly salary..."*)
     * Remove `$` and `,`.
@@ -94,5 +94,5 @@ The input CSV (`/public/financial_survey_raw_data.csv`) contains messy, human-en
 * **Responsiveness:** Mobile-responsive grid.
 
 ## 6. File Structure & Delivery
-* **Input Data:** Check `/public/financial_survey_raw_data.csv`. If located in root, move to `/public`.
+* **Input Data:** The dashboard should not depend on a local `.csv` file. CSVs may still exist for one-time backfills in `scripts/`.
 * **Components:** Modularize if necessary (`components/Dashboard.tsx`, `utils/cleanData.ts`) but prefer a unified `App.tsx` for initial prototyping if requested.

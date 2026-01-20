@@ -1,7 +1,7 @@
 # Supabase Migration Guidelines
 
-This app currently loads `public/financial_survey_raw_data.csv` in the browser and normalizes it in `src/utils/cleanData.ts`.
-If you migrate to Supabase, keep that “cleaning + KPI derivation” logic as the single source of truth, and decide whether it runs:
+This app loads dashboard rows from Supabase (view: `survey_responses_dashboard`) in the browser.
+Keep “cleaning + KPI derivation” logic as a single source of truth, and decide whether it runs:
 
 - **Client-side** (fastest migration, but raw rows must be readable by the browser), or
 - **Server-side** (preferred for privacy; the dashboard reads pre-cleaned rows or aggregates).
@@ -83,15 +83,14 @@ For a public dashboard, do not allow `select` on raw rows by default.
 
 ## Frontend integration approach
 
-When you’re ready to switch the data source:
+When wiring up the dashboard data source:
 
 1. Add Supabase client:
    - Install: `npm i @supabase/supabase-js`
    - Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 2. Create `src/utils/supabaseClient.ts` and a new loader (for example `loadSurveyFromSupabase()`).
 3. Keep the output shape the same (`CleanRow[]`) so `src/components/Dashboard.tsx` does not change.
-4. Consider a dual-path loader:
-   - Supabase (preferred) → fallback to CSV for local/offline development.
+4. If Supabase env vars are missing, show local-only submissions (if any).
 
 ## CSV ingestion into Supabase
 
@@ -108,4 +107,4 @@ For one-time backfills:
 - Backfill script:
   - `scripts/upload_survey_to_supabase.py` (sanitizes CSV + upserts into `survey_responses_raw` and `survey_responses_clean`)
 - Frontend loader:
-  - `src/utils/loadSurvey.ts` now prefers Supabase (`survey_responses_dashboard`) when env vars are present, otherwise falls back to the public CSV.
+  - `src/utils/loadSurvey.ts` loads `survey_responses_dashboard` when env vars are present; otherwise it shows local-only submissions (if any).

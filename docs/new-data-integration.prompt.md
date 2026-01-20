@@ -146,7 +146,7 @@ All counts/means below come from quick parsing of the raw CSV (52 rows). Treat n
 ## Implementation hints (fit the current codebase + framework)
 
 ### Where to plug in new fields
-- CSV ingestion stays in `src/utils/loadSurvey.ts` (already uses PapaParse + `cleanData`).
+- Dashboard ingestion uses Supabase via `src/utils/loadSurvey.ts` (maps `survey_responses_dashboard` rows to `CleanRow`).
 - Extend parsing + typed output in `src/utils/cleanData.ts`:
   - Add new properties to `CleanRow` (booleans/enums/arrays + new numeric fields like `oopYearly`, `insuranceSentiment`, etc.).
   - Add key resolution in `resolveColumnKeys()` for the new headers.
@@ -169,4 +169,3 @@ All counts/means below come from quick parsing of the raw CSV (52 rows). Treat n
 - Several “numeric” fields include paragraphs with multiple categories (especially `monthly-food-cost`) → prefer labeled extraction when present, else plausibility-bounded first number.
 - Many fields are bucketed strings (non-housing total, external support amount) → implement a consistent “bucket → representative value” mapping.
 - Multi-select fields are `;`-separated but can include inconsistent casing/spaces → normalize via trim + casefold + canonical labels.
-

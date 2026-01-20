@@ -13,6 +13,7 @@ The analysis provides insights into:
 The project requires **Python 3** and the following libraries:
 - `pandas` (Data manipulation)
 - `numpy` (Numerical operations)
+- `matplotlib` (Plots)
 
 To install dependencies:
 ```bash
@@ -22,11 +23,11 @@ pip install pandas numpy
 ## Quick Start
 
 ### Running the Analysis
-The main analysis logic is contained in `financial_survey.py`. It expects the raw survey data file `V2 of Streamlined Student Financial Survey 2025.csv` to be present in the same directory.
+The main analysis logic is contained in `scripts/financial_survey.py`. It expects a raw survey `.csv` to be present in the repo (it checks common filenames like `public/financial_survey_raw_data.csv`).
 
 Run the script from the terminal:
 ```bash
-python financial_survey.py
+python scripts/financial_survey.py
 ```
 
 ### Expected Output
@@ -40,7 +41,7 @@ The script will output a text-based report to the console containing:
 
 | File | Description |
 | :--- | :--- |
-| `financial_survey.py` | **Main Application.** Contains data cleaning logic, statistical analysis functions, and report generation. |
+| `scripts/financial_survey.py` | **Analysis Script.** Contains data cleaning logic, statistical analysis functions, and report generation. |
 | `V2 of Streamlined Student Financial Survey 2025.csv` | **Raw Data.** The input dataset containing survey responses. |
 | `AGENTS.md` | **Conceptual Documentation.** Defines the "Agent" personas (Data Steward, Statistical Analyst, etc.) that represent the logical stages of the data pipeline. |
 

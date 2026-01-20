@@ -13,7 +13,7 @@
 - Submission form: `src/components/SubmitPage.tsx` (hash route: `#/submit`)
 - Filters: `src/components/MultiSelect.tsx`
 - Quotes: `src/components/Receipts.tsx`
-- Data ingest: `src/utils/loadSurvey.ts` (prefers Supabase when `VITE_SUPABASE_*` env vars exist; otherwise falls back to `public/financial_survey_raw_data.csv`)
+- Data ingest: `src/utils/loadSurvey.ts` (Supabase-only; merges any local submissions)
 - Local-only submissions: `src/utils/localSubmissions.ts` (export + merge into dashboard)
 - Cleaning + KPIs: `src/utils/cleanData.ts`
 - Stats helpers: `src/utils/stats.ts`
@@ -22,14 +22,14 @@
 
 ## Cleaning expectations (CRITICAL)
 
-The CSV has human-entered “messy” values. `src/utils/cleanData.ts` is the single source of truth for:
+Survey responses have human-entered “messy” values. `src/utils/cleanData.ts` is the single source of truth for:
 
 - **Salary parsing**: handles `$`, commas, `k`, ranges, and period qualifiers like `biweekly` → yearly.
 - **Rent parsing**: handles ranges like `$600-700` (average) and extracts plausible monthly values.
 - **Expenses parsing**: uses numeric extraction plus light keyword heuristics for “paragraph” answers.
 - **Outliers**: salaries outside `$5,000–$200,000` become `null` and are excluded from KPI calculations.
 
-If you change parsing rules, validate against `financial_survey_raw_data.csv` (the raw copy) and ensure the “Data coverage” block still looks sensible.
+If you change parsing rules, validate against a representative raw dataset (for example a Supabase export or the optional raw CSV copy) and ensure the “Data coverage” block still looks sensible.
 
 ## Adding a new visualization
 
