@@ -33,6 +33,22 @@ Columns:
 - `monthly_outflow_total numeric`
 - `ndi_monthly numeric`
 - `rent_burden_pct numeric`
+- `rent_contributors_raw text`
+- `roommates text`
+- `dependents_count smallint`
+- `funding_sources text[]`
+- `has_external_support boolean`
+- `external_support_monthly numeric`
+- `pays_parking_permit boolean`
+- `discuss_salary_with_peers boolean`
+- `asked_for_raise boolean`
+- `received_raise boolean`
+- `insurance_types text[]`
+- `healthcare_oop_yearly numeric`
+- `healthcare_plan_sentiment smallint` (1–5)
+- `receipts_raises text[]`
+- `receipts_funding text[]`
+- `receipts_general text[]`
 - `comments text[]`
 
 Frontend mapping lives in `src/utils/loadSurvey.ts`.

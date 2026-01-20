@@ -27,6 +27,22 @@ export type SurveyResponsesCleanInsert = {
   monthly_outflow_total: number | null
   ndi_monthly: number | null
   rent_burden_pct: number | null
+  rent_contributors_raw: string | null
+  roommates: string
+  dependents_count: number | null
+  funding_sources: string[]
+  has_external_support: boolean | null
+  external_support_monthly: number | null
+  pays_parking_permit: boolean | null
+  discuss_salary_with_peers: boolean | null
+  asked_for_raise: boolean | null
+  received_raise: boolean | null
+  insurance_types: string[]
+  healthcare_oop_yearly: number | null
+  healthcare_plan_sentiment: number | null
+  receipts_raises: string[]
+  receipts_funding: string[]
+  receipts_general: string[]
   comments: string[]
 }
 

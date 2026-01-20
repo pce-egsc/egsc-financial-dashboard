@@ -39,6 +39,22 @@ Prefer one of these:
   - `residency text`
   - `zip text`
   - `stress int`
+  - `rent_contributors_raw text`
+  - `roommates text`
+  - `dependents_count int`
+  - `funding_sources text[]`
+  - `has_external_support boolean`
+  - `external_support_monthly numeric`
+  - `pays_parking_permit boolean`
+  - `discuss_salary_with_peers boolean`
+  - `asked_for_raise boolean`
+  - `received_raise boolean`
+  - `insurance_types text[]`
+  - `healthcare_oop_yearly numeric`
+  - `healthcare_plan_sentiment int` (1–5)
+  - `receipts_raises text[]`
+  - `receipts_funding text[]`
+  - `receipts_general text[]`
   - `salary_yearly numeric`
   - `rent_monthly numeric`
   - `utilities_monthly numeric`

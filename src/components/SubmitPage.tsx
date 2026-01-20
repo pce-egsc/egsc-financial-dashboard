@@ -483,6 +483,22 @@ export function SubmitPage() {
       monthly_outflow_total: cleaned.monthlyOutflowTotal,
       ndi_monthly: cleaned.ndiMonthly,
       rent_burden_pct: cleaned.rentBurdenPct,
+      rent_contributors_raw: cleaned.rentContributorsRaw,
+      roommates: cleaned.roommates,
+      dependents_count: cleaned.dependentsCount,
+      funding_sources: cleaned.fundingSources,
+      has_external_support: cleaned.hasExternalSupport,
+      external_support_monthly: cleaned.externalSupportMonthly,
+      pays_parking_permit: cleaned.paysParkingPermit,
+      discuss_salary_with_peers: cleaned.discussSalaryWithPeers,
+      asked_for_raise: cleaned.askedForRaise,
+      received_raise: cleaned.receivedRaise,
+      insurance_types: cleaned.insuranceTypes,
+      healthcare_oop_yearly: cleaned.healthcareOutOfPocketYearly,
+      healthcare_plan_sentiment: cleaned.healthcarePlanSentiment,
+      receipts_raises: cleaned.receipts.raises,
+      receipts_funding: cleaned.receipts.funding,
+      receipts_general: cleaned.receipts.general,
       comments: cleaned.comments
     }
 

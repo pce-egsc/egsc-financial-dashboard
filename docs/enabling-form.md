@@ -15,7 +15,7 @@ This keeps public deployments from ever writing into your production dataset acc
 Each saved entry includes:
 
 - `survey_responses_raw`: `{ id, source, csv_row_number, raw }` where `raw` uses the same CSV headers as `public/financial_survey_raw_data.csv`
-- `survey_responses_clean`: `{ id, department, residency, zip, stress, ... }` matching `docs/supabase-database.md`
+- `survey_responses_clean`: cleaned + derived fields (KPIs + advocacy + healthcare) matching `docs/supabase-database.md`
 
 Additional field (future use):
 

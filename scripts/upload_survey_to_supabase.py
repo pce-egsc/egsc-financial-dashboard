@@ -269,6 +269,188 @@ def parse_expense_with_heuristics(
 
     return _extract_first_plausible_number(raw, min_value=min_value, max_value=max_value)
 
+def parse_yes_no(value: Any) -> bool | None:
+    if _is_missing(value):
+        return None
+    raw = _as_clean_string(value)
+    if not raw:
+        return None
+    s = raw.lower()
+    if "yes" in s:
+        return True
+    if "no" in s:
+        return False
+    return None
+
+
+def split_multi_select(value: Any) -> list[str]:
+    if _is_missing(value):
+        return []
+    raw = _as_clean_string(value)
+    if not raw:
+        return []
+    parts = [re.sub(r"\s+", " ", s).strip() for s in raw.split(";")]
+    parts = [s for s in parts if s and not _is_missing(s)]
+    uniq: list[str] = []
+    seen: set[str] = set()
+    for s in parts:
+        if s not in seen:
+            seen.add(s)
+            uniq.append(s)
+    return uniq
+
+
+def normalize_insurance_type_label(label: str) -> str:
+    s = label.lower()
+    if "gship" in s or "graduate student insurance" in s or "graduate student health insurance" in s:
+        return "GSHIP"
+    if "medicaid" in s:
+        return "Medicaid"
+    if "marketplace" in s or "aca" in s or "affordable care" in s:
+        return "Marketplace/ACA"
+    if "parent" in s:
+        return "Parent insurance"
+    if "spouse" in s or "partner" in s:
+        return "Spouse/partner insurance"
+    if "uninsured" in s or s == "none" or s == "no":
+        return "Uninsured"
+    return label
+
+
+def normalize_funding_source_label(label: str) -> str:
+    s = label.lower()
+    if re.search(r"\bra\b", s) or "research assistant" in s:
+        return "RA"
+    if re.search(r"\bta\b", s) or "teaching assistant" in s:
+        return "TA"
+    if "fellow" in s:
+        return "Fellowship"
+    if "scholar" in s:
+        return "Scholarship"
+    if "self" in s or "self-funded" in s:
+        return "Self-funded"
+    if "loan" in s:
+        return "Loans"
+    if "savings" in s:
+        return "Savings"
+    if "grant" in s:
+        return "Grant"
+    return label
+
+
+def parse_likert_int(value: Any, *, min_value: int, max_value: int) -> int | None:
+    if _is_missing(value):
+        return None
+    raw = _as_clean_string(value)
+    try:
+        n = int(raw, 10)
+    except ValueError:
+        return None
+    if n < min_value or n > max_value:
+        return None
+    return n
+
+
+def parse_money_with_k_and_period(value: Any, *, min_value: float, max_value: float) -> float | None:
+    if _is_missing(value):
+        return None
+    raw_original = _as_clean_string(value)
+    if not raw_original:
+        return None
+
+    raw = raw_original.lower().replace(",", "")
+    if "biweekly" in raw:
+        multiplier = 26
+    elif "weekly" in raw:
+        multiplier = 52
+    elif "monthly" in raw or "per month" in raw:
+        multiplier = 12
+    else:
+        multiplier = 1
+
+    range_avg = _parse_range_average(raw)
+    candidates = _to_number_candidates(raw)
+    if not candidates and range_avg is None:
+        return None
+
+    base = range_avg if range_avg is not None else candidates[0]
+    if "k" in raw:
+        k_match = re.search(r"(-?\d+(?:\.\d+)?)\s*k", raw)
+        if k_match:
+            try:
+                base = float(k_match.group(1)) * 1000.0
+            except ValueError:
+                pass
+        elif base < 1000:
+            base = base * 1000.0
+
+    yearly = base * multiplier
+    if yearly != yearly or abs(yearly) == float("inf"):
+        return None
+    if yearly < min_value or yearly > max_value:
+        return None
+    return yearly
+
+
+def parse_dependents_count(value: Any) -> int | None:
+    if _is_missing(value):
+        return None
+    raw = _as_clean_string(value)
+    if not raw:
+        return None
+    s = raw.lower()
+    if s == "no" or "no depend" in s:
+        return 0
+    m = re.search(r"yes\s*-\s*(\d+)", s)
+    if m:
+        try:
+            n = int(m.group(1), 10)
+        except ValueError:
+            n = None
+        if n is not None and n >= 0:
+            return n
+    if "3+" in s or "3 +" in s:
+        return 3
+    return None
+
+
+def parse_roommates(value: Any) -> tuple[str | None, str]:
+    if _is_missing(value):
+        return (None, "Unknown")
+    raw = _as_clean_string(value)
+    if not raw:
+        return (None, "Unknown")
+    s = raw.lower()
+
+    if "no roommates" in s:
+        return (raw, "No roommates")
+    m = re.search(r"(\d+)\s*other", s)
+    if m:
+        try:
+            n = int(m.group(1), 10)
+        except ValueError:
+            n = None
+        if n == 1:
+            return (raw, "1 roommate")
+        if n is not None and n >= 2:
+            return (raw, "2+ roommates")
+    if "spouse" in s or "partner" in s or "family" in s:
+        return (raw, "Partner/family")
+    if "parent" in s:
+        return (raw, "Parents")
+    if "roommate" in s:
+        return (raw, "Other")
+    return (raw, "Other")
+
+
+def normalize_receipt(value: Any) -> str | None:
+    if _is_missing(value):
+        return None
+    raw = re.sub(r"\s+", " ", _as_clean_string(value)).strip()
+    if not raw:
+        return None
+    return raw
+
 
 def _sum_numbers(values: Iterable[float | None]) -> float | None:
     nums = [v for v in values if isinstance(v, (int, float)) and v == v and abs(v) != float("inf")]
@@ -283,6 +465,23 @@ class ColumnKeys:
     department_key: str | None
     zip_key: str | None
     stress_key: str | None
+    discuss_salary_key: str | None
+    asked_for_raise_key: str | None
+    received_raise_key: str | None
+    raise_request_details_key: str | None
+    raise_received_details_key: str | None
+    rent_contributors_key: str | None
+    dependents_key: str | None
+    funding_sources_key: str | None
+    has_external_support_key: str | None
+    external_support_amount_key: str | None
+    pays_parking_permit_key: str | None
+    comments_salary_raises_key: str | None
+    comments_funding_key: str | None
+    comments_general_key: str | None
+    insurance_type_key: str | None
+    oop_yearly_key: str | None
+    insurance_sentiment_key: str | None
     salary_key: str | None
     rent_key: str | None
     utilities_key: str | None
@@ -324,6 +523,23 @@ def _resolve_column_keys(rows: list[dict[str, Any]]) -> ColumnKeys:
         department_key=pick("student-department", "student department", "graduate degree program"),
         zip_key=pick("zip-code", "zip code"),
         stress_key=pick("financial-stress-score", "financial stress", "financially stressed"),
+        discuss_salary_key=pick("discuss-salary-peers", "discuss salary with peers"),
+        asked_for_raise_key=pick("asked-for-raise", "asked for raise"),
+        received_raise_key=pick("received-raise", "received raise"),
+        raise_request_details_key=pick("raise-request-details", "raise request details"),
+        raise_received_details_key=pick("raise-received-details", "raise received details"),
+        rent_contributors_key=pick("rent-contributors", "rent contributors", "roommates"),
+        dependents_key=pick("has-dependents", "dependents"),
+        funding_sources_key=pick("funding-sources", "funding sources"),
+        has_external_support_key=pick("has-external-support", "external support", "side job"),
+        external_support_amount_key=pick("external-support-amount", "external support amount"),
+        pays_parking_permit_key=pick("pays-parking-permit", "pay parking permit", "parking permit"),
+        comments_salary_raises_key=pick("comments-salary-raises", "salary raises comments"),
+        comments_funding_key=pick("comments-funding", "funding comments"),
+        comments_general_key=pick("comments-general", "general comments", "additional comments"),
+        insurance_type_key=pick("health-insurance-type", "health insurance type", "insurance type"),
+        oop_yearly_key=pick("yearly-healthcare-out-of-pocket", "healthcare out-of-pocket", "out of pocket"),
+        insurance_sentiment_key=pick("healthcare-plan-sentiment", "healthcare plan sentiment", "insurance sentiment"),
         salary_key=pick("yearly-salary-pretax", "current yearly salary", "yearly salary", "annual salary"),
         rent_key=pick("monthly-rent-cost", "monthly rent", "rent mortgage each month", "pay for rent/mortgage each month"),
         utilities_key=pick("monthly-utilities-cost", "utilities each month", "monthly utilities", "utilities"),
@@ -362,6 +578,48 @@ def clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         residency = standardize_residency(row.get(keys.residency_key, "") if keys.residency_key else "")
         zip_code = parse_zip(row.get(keys.zip_key, "") if keys.zip_key else "")
         stress = parse_stress(row.get(keys.stress_key, "") if keys.stress_key else "")
+
+        rent_contributors_raw, roommates = parse_roommates(
+            row.get(keys.rent_contributors_key, "") if keys.rent_contributors_key else ""
+        )
+        dependents_count = parse_dependents_count(row.get(keys.dependents_key, "") if keys.dependents_key else "")
+        funding_sources = [
+            normalize_funding_source_label(s)
+            for s in split_multi_select(row.get(keys.funding_sources_key, "") if keys.funding_sources_key else "")
+        ]
+        has_external_support = parse_yes_no(
+            row.get(keys.has_external_support_key, "") if keys.has_external_support_key else ""
+        )
+        external_support_monthly = _parse_money_value(
+            row.get(keys.external_support_amount_key, "") if keys.external_support_amount_key else "",
+            min_value=0,
+            max_value=10_000,
+            allow_range=True,
+        )
+        pays_parking_permit = parse_yes_no(
+            row.get(keys.pays_parking_permit_key, "") if keys.pays_parking_permit_key else ""
+        )
+
+        discuss_salary_with_peers = parse_yes_no(
+            row.get(keys.discuss_salary_key, "") if keys.discuss_salary_key else ""
+        )
+        asked_for_raise = parse_yes_no(row.get(keys.asked_for_raise_key, "") if keys.asked_for_raise_key else "")
+        received_raise = parse_yes_no(row.get(keys.received_raise_key, "") if keys.received_raise_key else "")
+
+        insurance_types = [
+            normalize_insurance_type_label(s)
+            for s in split_multi_select(row.get(keys.insurance_type_key, "") if keys.insurance_type_key else "")
+        ]
+        healthcare_oop_yearly = parse_money_with_k_and_period(
+            row.get(keys.oop_yearly_key, "") if keys.oop_yearly_key else "",
+            min_value=0,
+            max_value=50_000,
+        )
+        healthcare_plan_sentiment = parse_likert_int(
+            row.get(keys.insurance_sentiment_key, "") if keys.insurance_sentiment_key else "",
+            min_value=1,
+            max_value=5,
+        )
 
         salary_yearly = parse_salary_yearly(row.get(keys.salary_key, "") if keys.salary_key else "")
         rent_monthly = _parse_money_value(
@@ -452,11 +710,35 @@ def clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             else (rent_monthly * 12.0 * 100.0) / salary_yearly
         )
 
+        receipts_raises = [
+            normalize_receipt(row.get(keys.raise_request_details_key)) if keys.raise_request_details_key else None,
+            normalize_receipt(row.get(keys.raise_received_details_key)) if keys.raise_received_details_key else None,
+            normalize_receipt(row.get(keys.comments_salary_raises_key)) if keys.comments_salary_raises_key else None,
+        ]
+        receipts_raises = [s for s in receipts_raises if isinstance(s, str) and s]
+
+        receipts_funding = [
+            normalize_receipt(row.get(keys.comments_funding_key)) if keys.comments_funding_key else None
+        ]
+        receipts_funding = [s for s in receipts_funding if isinstance(s, str) and s]
+
+        receipts_general = [
+            normalize_receipt(row.get(keys.comments_general_key)) if keys.comments_general_key else None
+        ]
+        receipts_general = [s for s in receipts_general if isinstance(s, str) and s]
+
         comments: list[str] = []
         for k in keys.comment_keys:
-            s = re.sub(r"\s+", " ", _as_clean_string(row.get(k))).strip()
-            if s and not _is_missing(s):
+            s = normalize_receipt(row.get(k))
+            if s:
                 comments.append(s)
+        comments.extend(receipts_raises)
+        comments.extend(receipts_funding)
+        comments.extend(receipts_general)
+
+        # De-dupe while preserving order.
+        seen_comments: set[str] = set()
+        comments = [c for c in comments if not (c in seen_comments or seen_comments.add(c))]
 
         cleaned.append(
             {
@@ -477,6 +759,22 @@ def clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "monthly_outflow_total": monthly_outflow_total,
                 "ndi_monthly": ndi_monthly,
                 "rent_burden_pct": rent_burden_pct,
+                "rent_contributors_raw": rent_contributors_raw,
+                "roommates": roommates,
+                "dependents_count": dependents_count,
+                "funding_sources": funding_sources,
+                "has_external_support": has_external_support,
+                "external_support_monthly": external_support_monthly,
+                "pays_parking_permit": pays_parking_permit,
+                "discuss_salary_with_peers": discuss_salary_with_peers,
+                "asked_for_raise": asked_for_raise,
+                "received_raise": received_raise,
+                "insurance_types": insurance_types,
+                "healthcare_oop_yearly": healthcare_oop_yearly,
+                "healthcare_plan_sentiment": healthcare_plan_sentiment,
+                "receipts_raises": receipts_raises,
+                "receipts_funding": receipts_funding,
+                "receipts_general": receipts_general,
                 "comments": comments,
             }
         )
@@ -573,6 +871,22 @@ def main() -> int:
             "monthly_outflow_total",
             "ndi_monthly",
             "rent_burden_pct",
+            "rent_contributors_raw",
+            "roommates",
+            "dependents_count",
+            "funding_sources",
+            "has_external_support",
+            "external_support_monthly",
+            "pays_parking_permit",
+            "discuss_salary_with_peers",
+            "asked_for_raise",
+            "received_raise",
+            "insurance_types",
+            "healthcare_oop_yearly",
+            "healthcare_plan_sentiment",
+            "receipts_raises",
+            "receipts_funding",
+            "receipts_general",
             "comments",
         ]
         with out_path.open("w", newline="", encoding="utf-8") as f:
@@ -580,6 +894,11 @@ def main() -> int:
             writer.writeheader()
             for row in cleaned_rows:
                 row = dict(row)
+                row["funding_sources"] = " | ".join(row.get("funding_sources", []))
+                row["insurance_types"] = " | ".join(row.get("insurance_types", []))
+                row["receipts_raises"] = " | ".join(row.get("receipts_raises", []))
+                row["receipts_funding"] = " | ".join(row.get("receipts_funding", []))
+                row["receipts_general"] = " | ".join(row.get("receipts_general", []))
                 row["comments"] = " | ".join(row.get("comments", []))
                 writer.writerow(row)
 

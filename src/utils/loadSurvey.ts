@@ -43,6 +43,22 @@ type SupabaseDashboardRow = {
   monthly_outflow_total: number | string | null
   ndi_monthly: number | string | null
   rent_burden_pct: number | string | null
+  rent_contributors_raw: string | null
+  roommates: string | null
+  dependents_count: number | string | null
+  funding_sources: string[] | null
+  has_external_support: boolean | null
+  external_support_monthly: number | string | null
+  pays_parking_permit: boolean | null
+  discuss_salary_with_peers: boolean | null
+  asked_for_raise: boolean | null
+  received_raise: boolean | null
+  insurance_types: string[] | null
+  healthcare_oop_yearly: number | string | null
+  healthcare_plan_sentiment: number | string | null
+  receipts_raises: string[] | null
+  receipts_funding: string[] | null
+  receipts_general: string[] | null
   comments: string[] | null
 }
 
@@ -51,6 +67,18 @@ function toNullableNumber(value: number | string | null | undefined): number | n
   if (typeof value === "number") return Number.isFinite(value) ? value : null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
+}
+
+function toNullableInt(value: number | string | null | undefined): number | null {
+  const n = toNullableNumber(value)
+  if (n == null) return null
+  const i = Math.trunc(n)
+  return Number.isFinite(i) ? i : null
+}
+
+function toStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.map((v) => String(v).trim()).filter(Boolean)
 }
 
 export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_dashboard"): Promise<CleanRow[]> {
@@ -65,19 +93,19 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
     residency: standardizeResidency(r.residency ?? ""),
     zip: r.zip ?? null,
     stress: toNullableNumber(r.stress) as number | null,
-    rentContributorsRaw: null,
-    roommates: "Unknown",
-    dependentsCount: null,
-    fundingSources: [],
-    hasExternalSupport: null,
-    externalSupportMonthly: null,
-    paysParkingPermit: null,
-    discussSalaryWithPeers: null,
-    askedForRaise: null,
-    receivedRaise: null,
-    insuranceTypes: [],
-    healthcareOutOfPocketYearly: null,
-    healthcarePlanSentiment: null,
+    rentContributorsRaw: r.rent_contributors_raw ?? null,
+    roommates: (r.roommates ?? "Unknown") as CleanRow["roommates"],
+    dependentsCount: toNullableInt(r.dependents_count),
+    fundingSources: toStringArray(r.funding_sources),
+    hasExternalSupport: r.has_external_support ?? null,
+    externalSupportMonthly: toNullableNumber(r.external_support_monthly),
+    paysParkingPermit: r.pays_parking_permit ?? null,
+    discussSalaryWithPeers: r.discuss_salary_with_peers ?? null,
+    askedForRaise: r.asked_for_raise ?? null,
+    receivedRaise: r.received_raise ?? null,
+    insuranceTypes: toStringArray(r.insurance_types),
+    healthcareOutOfPocketYearly: toNullableNumber(r.healthcare_oop_yearly),
+    healthcarePlanSentiment: toNullableInt(r.healthcare_plan_sentiment),
     salaryYearly: toNullableNumber(r.salary_yearly),
     rentMonthly: toNullableNumber(r.rent_monthly),
     utilitiesMonthly: toNullableNumber(r.utilities_monthly),
@@ -94,11 +122,11 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
     ndiMonthly: toNullableNumber(r.ndi_monthly),
     rentBurdenPct: toNullableNumber(r.rent_burden_pct),
     receipts: {
-      raises: [],
-      funding: [],
-      general: Array.isArray(r.comments) ? r.comments : []
+      raises: toStringArray(r.receipts_raises),
+      funding: toStringArray(r.receipts_funding),
+      general: toStringArray(r.receipts_general)
     },
-    comments: Array.isArray(r.comments) ? r.comments : []
+    comments: toStringArray(r.comments)
   }))
 }
 

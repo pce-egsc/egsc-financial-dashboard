@@ -14,9 +14,12 @@ export function hasSupabaseEnv(): boolean {
   return typeof url === "string" && !!url.trim() && typeof key === "string" && !!key.trim()
 }
 
+let supabaseClient: ReturnType<typeof createClient> | null = null
+
 export function getSupabaseClient() {
+  if (supabaseClient) return supabaseClient
   const url = requiredEnv("VITE_SUPABASE_URL")
   const anonKey = requiredEnv("VITE_SUPABASE_ANON_KEY")
-  return createClient(url, anonKey)
+  supabaseClient = createClient(url, anonKey)
+  return supabaseClient
 }
-
