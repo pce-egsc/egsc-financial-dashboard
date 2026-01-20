@@ -26,6 +26,9 @@ After completing a task, you must create a changelog entry in `docs/changelog/<t
 ### C. Post-Flight Update
 * Update the `docs/` folder after finishing your task to reflect the new state of the project.
 
+### D. Git Commit Messages
+* Prepare `docs/commits/<timestamp>.commit.txt` with a concise commit message for the task that has been accomplished. 
+
 ---
 
 ## 3. Tech Stack & Architecture
