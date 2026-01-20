@@ -84,7 +84,7 @@ export function Receipts({
         {!deck.length ? (
           <div className="text-sm text-muted-foreground">{emptyText}</div>
         ) : (
-          <div className="space-y-2 overflow-auto pr-2" style={{ maxHeight }}>
+          <div className="pretty-scrollbar space-y-2 overflow-auto pr-2" style={{ maxHeight }}>
             {deck.map((item, i) => (
               <div
                 key={`${i}-${item.text.slice(0, 16)}`}

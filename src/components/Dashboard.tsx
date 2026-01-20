@@ -1687,17 +1687,16 @@ export default function Dashboard() {
               </Card>
             </main>
 
-	            <aside className="order-2 lg:h-full lg:overflow-auto">
+	            <aside className="order-2 lg:h-full lg:overflow-auto pretty-scrollbar">
 	              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:content-start">
-	                <div className="space-y-4">
-		                <Card className="animate-in fade-in-0">
-		                  <CardHeader>
-		                    <CardTitle>Filtered Summaries</CardTitle>
+	                <Card className="animate-in fade-in-0 lg:col-span-2">
+	                  <CardHeader>
+	                    <CardTitle>Filtered Summaries</CardTitle>
 	                    <CardDescription>
 	                      Updates with the filters. Charts show distribution and relationships in the filtered slice.
 	                    </CardDescription>
-		                  </CardHeader>
-		                </Card>
+	                  </CardHeader>
+	                </Card>
 
 	                <div className="space-y-4">
 	                  <Card className="animate-in fade-in-0">
@@ -1760,9 +1759,8 @@ export default function Dashboard() {
                           Pearson r (rent burden vs stress): {corr == null ? "—" : corr.toFixed(2)}
                         </div>
                       </div>
-	                    </CardContent>
+	                  </CardContent>
 	                  </Card>
-	                </div>
 	                </div>
 
 	                <div className="space-y-4">
@@ -1866,14 +1864,14 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/60 bg-muted/10 p-3">
+	                    <div className="rounded-xl border border-border/60 bg-muted/10 p-3 pb-0 flex flex-col">
 	                      <div className="mb-2">
 	                        <div className="text-sm font-medium">Insurance Sentiment Distribution</div>
 	                        <div className="text-xs text-muted-foreground">1 = worst, 5 = best (n={sentimentCoverage})</div>
 	                      </div>
-                      <div className="h-[220px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={insuranceSentimentHistogram} margin={{ top: 10, right: 10, bottom: 25, left: 10 }}>
+	                      <div className="mt-auto h-[330px]">
+	                        <ResponsiveContainer width="100%" height="100%">
+	                          <BarChart data={insuranceSentimentHistogram} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
 	                            <XAxis dataKey="label" tickMargin={6} />
 	                            <YAxis allowDecimals={false} width={34} />
@@ -1950,7 +1948,7 @@ export default function Dashboard() {
 			                    </Select>
 		                    </div>
 		                  </CardHeader>
-		                  <CardContent className="h-[240px] pt-0">
+		                  <CardContent className="h-[360px] pt-0 pb-0">
 		                    {!multiAgg.length ? (
 		                      <div className="pt-6 text-sm text-muted-foreground">
 		                        No multi-select groups with enough data in the current filters.
@@ -2086,7 +2084,7 @@ export default function Dashboard() {
 		                      </SelectContent>
 		                    </Select>
 	                  </CardHeader>
-	                  <CardContent className="h-[240px] pt-0">
+	                  <CardContent className="h-[360px] pt-0 pb-0">
 	                    {!roommatesStory.rows.length ? (
 	                      <div className="pt-6 text-sm text-muted-foreground">No roommate-category data in the current filters.</div>
 	                    ) : (
@@ -2174,7 +2172,7 @@ export default function Dashboard() {
 	                      </Select>
                     </div>
                   </CardHeader>
-                  <CardContent className="h-[240px] pt-0">
+                  <CardContent className="h-[360px] pt-0 pb-0">
                     {!groupAgg.length ? (
                       <div className="pt-6 text-sm text-muted-foreground">No rows with this grouping field in the current filters.</div>
                     ) : (
@@ -2270,7 +2268,7 @@ export default function Dashboard() {
 	                      </SelectContent>
 	                    </Select>
 	                  </CardHeader>
-	                  <CardContent className="h-[240px] pt-0">
+	                  <CardContent className="h-[360px] pt-0 pb-0">
 	                    <ResponsiveContainer width="100%" height="100%">
 	                      <BarChart data={distribution.bins} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
 	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
@@ -2361,7 +2359,7 @@ export default function Dashboard() {
 	                      </Select>
 	                    </div>
 	                  </CardHeader>
-                  <CardContent className="h-[260px] pt-0">
+                  <CardContent className="h-[390px] pt-0 pb-0">
                     <ResponsiveContainer width="100%" height="100%">
                       {relationshipView === "rentBurdenStress" ? (
                         <ScatterChart margin={{ top: 18, right: 10, bottom: 18, left: 10 }}>
@@ -2579,7 +2577,7 @@ export default function Dashboard() {
 		                      </Select>
 	                    </div>
 	                  </CardHeader>
-	                  <CardContent className="h-[260px] pt-0">
+	                  <CardContent className="h-[390px] pt-0 pb-0">
                     {!departmentAgg.length ? (
                       <div className="pt-6 text-sm text-muted-foreground">No departments with enough rows in the current filters.</div>
                     ) : (
@@ -2626,7 +2624,7 @@ export default function Dashboard() {
                     </CardTitle>
                     <CardDescription>Monthly averages across filtered respondents (coverage varies by category).</CardDescription>
                   </CardHeader>
-	                  <CardContent className="h-[240px] pt-0">
+	                  <CardContent className="h-[360px] pt-0 pb-0">
 	                    <ResponsiveContainer width="100%" height="100%">
 	                      <BarChart data={expenseAverages} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
 	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
@@ -2651,7 +2649,7 @@ export default function Dashboard() {
 	                  <CardTitle>Expense Coverage</CardTitle>
                     <CardDescription>How many filtered rows have each expense field parsed.</CardDescription>
                   </CardHeader>
-	                  <CardContent className="h-[240px] pt-0">
+		                  <CardContent className="h-[360px] pt-0 pb-0">
 	                    <ResponsiveContainer width="100%" height="100%">
 	                      <BarChart data={expenseCoverage} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
@@ -2678,7 +2676,7 @@ export default function Dashboard() {
                       Avg monthly transportation cost by parking permit. {transportParkingAgg.delta == null ? "" : `Δ: ${formatSignedCurrency(transportParkingAgg.delta)}`} (metric coverage shown in tooltip)
                     </CardDescription>
                   </CardHeader>
-	                  <CardContent className="h-[240px] pt-0">
+		                  <CardContent className="h-[360px] pt-0 pb-0">
 	                    <ResponsiveContainer width="100%" height="100%">
 	                      <BarChart data={transportParkingAgg.rows} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
 	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />

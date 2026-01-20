@@ -573,7 +573,7 @@ export function SubmitPage() {
             </CardHeader>
             <CardContent className="flex flex-wrap items-center gap-2">
               <Button type="button" asChild>
-                <a href="#/">Return to dashboard</a>
+                <a href="#/">Return to Dashboard</a>
               </Button>
               <Button type="button" variant="outline" onClick={() => downloadLocalSubmissionsJson()}>
                 Export JSON
@@ -587,17 +587,17 @@ export function SubmitPage() {
                   setLastSaved(null)
                 }}
               >
-                Clear local data
+                Clear Local Data
               </Button>
               <Button type="button" variant="outline" onClick={() => setSubmitted(false)}>
-                Submit another
+                Submit Another
               </Button>
               <div className="ml-auto text-xs text-muted-foreground">
                 Local submissions on this device: <span className="font-mono">{localCount}</span>
                 {lastSaved ? (
                   <>
                     {" "}
-                    • last id: <span className="font-mono">{lastSaved.id}</span>
+                    • Last ID: <span className="font-mono">{lastSaved.id}</span>
                   </>
                 ) : null}
               </div>
@@ -618,7 +618,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="residencyStatus"
-                  label="Residency status"
+                  label="Residency Status"
                   help="Used for grouping and comparisons (In-state vs Out-of-state vs International)."
                 />
                 <Select
@@ -663,7 +663,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="diffDeptAdvisor"
-                  label="Dept affiliation different than advisor’s?"
+                  label="Dept Affiliation Different Than Advisor’s?"
                   help="If your advisor is in a different department than your student affiliation, select “Yes” and specify the advisor department."
                 />
                 <Select value={state.diffDeptAdvisor} onValueChange={(v) => setField("diffDeptAdvisor", v as "Yes" | "No")}>
@@ -680,7 +680,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="advisorDepartment"
-                  label="Advisor’s department (if different)"
+                  label="Advisor’s Department (If Different)"
                   help="Only required if you indicated your advisor’s department differs from your affiliation."
                   labelClassName={cn(state.diffDeptAdvisor !== "Yes" && "text-muted-foreground")}
                 />
@@ -697,7 +697,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="zipCode"
-                  label="ZIP code"
+                  label="ZIP Code"
                   help="Used to place an anonymous point on the ZIP-level map. Only a 5-digit ZIP is stored (no street address)."
                 />
                 <Input
@@ -714,7 +714,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="expectedGraduationMmYyyy"
-                  label="Expected month of graduation"
+                  label="Expected Month of Graduation"
                   help="Future feature: allows the dashboard to expire entries after graduation. Format: MM-YYYY."
                 />
                 <Input
@@ -747,7 +747,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <FieldLabel
-                    label="Financial stress level (1–10)"
+                    label="Financial Stress Level (1–10)"
                     help="A self-rating where 1 = not stressed and 10 = very stressed. Used in charts and correlations."
                   />
                   <div className="text-sm tabular-nums text-muted-foreground">{state.stressScore}/10</div>
@@ -765,7 +765,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="discussSalaryPeers"
-                    label="Discuss salary with lab mates?"
+                    label="Discuss Salary With Lab Mates?"
                     help="Helps measure pay transparency and whether people feel comfortable discussing compensation."
                   />
                   <Select value={state.discussSalaryPeers} onValueChange={(v) => setField("discussSalaryPeers", v)}>
@@ -786,7 +786,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="askedForRaise"
-                    label="Have you ever asked for a raise?"
+                    label="Have You Ever Asked for a Raise?"
                     help="Tracks whether people advocate for themselves and whether systems respond."
                   />
                   <Select value={state.askedForRaise} onValueChange={(v) => setField("askedForRaise", v as "Yes" | "No")}>
@@ -805,7 +805,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="raiseRequestDetails"
-                    label="Experience asking for a raise"
+                    label="Experience Asking for a Raise"
                     help="Optional narrative about frequency, how you asked, and outcomes. Avoid names or identifying details."
                   />
                   <Textarea
@@ -822,7 +822,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="receivedRaise"
-                    label="Have you ever received a raise?"
+                    label="Have You Ever Received a Raise?"
                     help="Separate from “asked for a raise” — captures whether raises happen at all (merit, inflation, milestone, etc.)."
                   />
                   <Select value={state.receivedRaise} onValueChange={(v) => setField("receivedRaise", v as "Yes" | "No")}>
@@ -841,7 +841,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="raiseReceivedDetails"
-                    label="Experience receiving a raise"
+                    label="Experience Receiving a Raise"
                     help="Optional narrative about amount, timing/milestone, and whether it was a surprise. Avoid names or identifying details."
                   />
                   <Textarea
@@ -857,7 +857,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="commentsSalaryRaises"
-                  label="Additional info / comments (optional)"
+                  label="Additional Info / Comments (Optional)"
                   help="General notes about salary stress/raises. Keep it anonymous; comments may be used as advocacy receipts."
                 />
                 <Textarea
@@ -883,7 +883,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="yearlySalaryPretax"
-                    label="Current yearly salary (pre-tax)"
+                    label="Current Yearly Salary (Pre-Tax)"
                     help="Used to compute monthly income, net disposable income, and rent burden. You can enter formats like “30k” or “1499 biweekly”."
                   />
                   <Input
@@ -920,7 +920,7 @@ export function SubmitPage() {
 
               <div className="space-y-3">
                 <FieldLabel
-                  label="Current funding sources"
+                  label="Current Funding Sources"
                   help="Select all that apply. If you have another funding source, put it in the “Other” text box."
                 />
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -939,14 +939,14 @@ export function SubmitPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_1.2fr] md:items-center">
                   <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                    <span>Other funding source (optional)</span>
+                    <span>Other Funding Source (Optional)</span>
                     <HelpTip text="If you selected (or want to report) an “Other” funding source, describe it briefly." className="-my-1" />
                   </div>
                   <Input
                     id="fundingOtherText"
                     value={state.fundingOtherText}
                     onChange={(e) => setField("fundingOtherText", e.target.value)}
-                    placeholder="Other funding source"
+                    placeholder="Other Funding Source"
                   />
                 </div>
                 {errors.fundingSources ? <div className="text-xs text-red-400">{errors.fundingSources}</div> : null}
@@ -956,7 +956,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="hasExternalSupport"
-                    label="Other significant household income?"
+                    label="Other Significant Household Income?"
                     help="Includes spouse/partner support, parental support, side job, etc. If “Yes”, pick an estimate bucket."
                   />
                   <Select
@@ -978,7 +978,7 @@ export function SubmitPage() {
                   <div className="space-y-2">
                     <FieldLabel
                       htmlFor="externalSupportAmount"
-                      label="Monthly support amount"
+                      label="Monthly Support Amount"
                       help="Choose the best estimate bucket for non-stipend monthly support/income."
                     />
                     <Select value={state.externalSupportAmount} onValueChange={(v) => setField("externalSupportAmount", v)}>
@@ -1001,7 +1001,7 @@ export function SubmitPage() {
                   <div className="space-y-2 md:col-span-2">
                     <FieldLabel
                       htmlFor="externalSupportOtherText"
-                      label="External support details"
+                      label="External Support Details"
                       help="Briefly describe external support (e.g., part-time job, parental support). Avoid names/employers."
                     />
                     <Input
@@ -1020,7 +1020,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="commentsFunding"
-                  label="Additional info / comments (optional)"
+                  label="Additional Info / Comments (Optional)"
                   help="Optional context about your funding situation. Keep it anonymous; comments may be used as advocacy receipts."
                 />
                 <Textarea
@@ -1084,7 +1084,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyRentCost"
-                    label="Monthly rent/mortgage cost"
+                    label="Monthly Rent/Mortgage Cost"
                     help="Enter what you personally pay monthly. Ranges like “$600-700” are OK. If you do not pay rent, enter 0."
                   />
                   <Input
@@ -1099,7 +1099,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyUtilitiesCost"
-                    label="Monthly utilities cost"
+                    label="Monthly Utilities Cost"
                     help="Monthly utilities you pay out-of-pocket (electric, water, gas, internet). If included with rent, enter 0."
                   />
                   <Input
@@ -1124,7 +1124,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="dependentsOtherText"
-                    label="Dependents details"
+                    label="Dependents Details"
                     help="Briefly describe dependents living with you (no names)."
                   />
                   <Input
@@ -1151,7 +1151,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="totalMonthlyExpensesNonHousing"
-                  label="Total non-accommodation expenses"
+                  label="Total Non-Accommodation Expenses"
                   help="An overall monthly estimate excluding rent/mortgage and utilities (food, transportation, recreation, health, etc.)."
                 />
                 <Select
@@ -1180,7 +1180,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyFoodCost"
-                    label="Groceries & dining out"
+                    label="Groceries & Dining Out"
                     help="Optional breakdown. Enter your best estimate for monthly groceries + eating out."
                   />
                   <Input
@@ -1194,7 +1194,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="paysParkingPermit"
-                    label="On-campus parking permit?"
+                    label="On-Campus Parking Permit?"
                     help="Used to contextualize transportation costs and campus commuting burden."
                   />
                   <Select value={state.paysParkingPermit} onValueChange={(v) => setField("paysParkingPermit", v as "Yes" | "No")}>
@@ -1211,7 +1211,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyTransportCost"
-                    label="Transportation costs"
+                    label="Transportation Costs"
                     help="Optional breakdown excluding parking permit cost (gas, transit, car maintenance, rideshare, etc.)."
                   />
                   <Input
@@ -1225,7 +1225,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyEducationCost"
-                    label="Education expenses"
+                    label="Education Expenses"
                     help="Optional breakdown (fees, supplies, books). If you think in per-semester terms, estimate monthly."
                   />
                   <Input
@@ -1239,7 +1239,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyHealthcareCost"
-                    label="Health care expenses (monthly)"
+                    label="Health Care Expenses (Monthly)"
                     help="Optional out-of-pocket monthly health costs (copays, prescriptions, therapy, etc.)."
                   />
                   <Input
@@ -1253,7 +1253,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="monthlyDebtPayment"
-                    label="Debt payments"
+                    label="Debt Payments"
                     help="Optional monthly debt payments (student loans, credit card, medical, etc.)."
                   />
                   <Input
@@ -1267,7 +1267,7 @@ export function SubmitPage() {
                 <div className="space-y-2 md:col-span-2">
                   <FieldLabel
                     htmlFor="monthlyDiscretionaryCost"
-                    label="Discretionary spending"
+                    label="Discretionary Spending"
                     help="Optional monthly discretionary spending (travel, hobbies, movies, etc.)."
                   />
                   <Input
@@ -1326,7 +1326,7 @@ export function SubmitPage() {
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="commentsGeneral"
-                  label="Further thoughts (optional)"
+                  label="Further Thoughts (Optional)"
                   help="Optional closing thoughts. Keep it anonymous; this may be used as an advocacy receipt."
                 />
                 <Textarea
@@ -1389,7 +1389,7 @@ export function SubmitPage() {
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="yearlyHealthcareOutOfPocket"
-                    label="Yearly after-insurance costs"
+                    label="Yearly After-Insurance Costs"
                     help="Optional annual out-of-pocket health costs after insurance (copays, prescriptions, procedures, etc.)."
                   />
                   <Input
@@ -1428,7 +1428,7 @@ export function SubmitPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap items-center gap-2">
-              <Button type="submit">Save locally</Button>
+              <Button type="submit">Save Locally</Button>
               <Button type="button" variant="outline" onClick={() => setErrors({})}>
                 Clear errors
               </Button>

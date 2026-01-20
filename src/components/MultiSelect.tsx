@@ -57,7 +57,7 @@ export function MultiSelect({
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-[min(340px,calc(100vw-2rem))] p-2">
-          <div className="max-h-72 overflow-auto p-1">
+          <div className="pretty-scrollbar max-h-72 overflow-auto p-1">
             <div className="flex flex-col gap-1">
               {options.map((opt) => (
                 <label
