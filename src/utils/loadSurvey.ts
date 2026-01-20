@@ -2,6 +2,7 @@ import Papa from "papaparse"
 
 import type { CleanRow } from "@/utils/cleanData"
 import { cleanData, standardizeDepartment, standardizeResidency } from "@/utils/cleanData"
+import { getLocalCleanRows } from "@/utils/localSubmissions"
 import { getSupabaseClient, hasSupabaseEnv } from "@/utils/supabaseClient"
 
 export async function loadSurveyFromPublicCsv(path = "/financial_survey_raw_data.csv"): Promise<CleanRow[]> {
@@ -102,15 +103,17 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
 }
 
 export async function loadSurvey(): Promise<{ source: "supabase" | "csv"; rows: CleanRow[] }> {
+  const localRows = getLocalCleanRows()
+
   if (hasSupabaseEnv()) {
     try {
       const rows = await loadSurveyFromSupabaseDashboard()
-      return { source: "supabase", rows }
+      return { source: "supabase", rows: [...rows, ...localRows] }
     } catch {
       // Fall through to CSV for local/offline dev if Supabase isn't reachable.
     }
   }
 
   const rows = await loadSurveyFromPublicCsv()
-  return { source: "csv", rows }
+  return { source: "csv", rows: [...rows, ...localRows] }
 }

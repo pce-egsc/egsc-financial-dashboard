@@ -13,7 +13,7 @@ import {
   YAxis
 } from "recharts"
 import { MapContainer, TileLayer, CircleMarker, Tooltip as LeafletTooltip } from "react-leaflet"
-import { AlertTriangle, BadgeDollarSign, Brain, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Percent } from "lucide-react"
+import { AlertTriangle, BadgeDollarSign, Brain, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Percent, Plus } from "lucide-react"
 
 import type { CleanRow, Residency } from "@/utils/cleanData"
 import { loadSurvey } from "@/utils/loadSurvey"
@@ -129,9 +129,17 @@ function extent(values: Array<number | null | undefined>): { min: number; max: n
   return { min, max }
 }
 
-function ScatterTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+type TooltipPayload<T> = Array<{ payload?: T } | undefined>
+
+function ScatterTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ rentBurdenPct?: number; stress?: number; department?: string }>
+}) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as { rentBurdenPct?: number; stress?: number; department?: string } | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
 
   return (
@@ -154,9 +162,15 @@ function ScatterTooltip({ active, payload }: { active?: boolean; payload?: any[]
   )
 }
 
-function NdiScatterTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function NdiScatterTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ ndi?: number; stress?: number; department?: string }>
+}) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as { ndi?: number; stress?: number; department?: string } | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
 
   return (
@@ -185,11 +199,11 @@ function DistributionTooltip({
   metric
 }: {
   active?: boolean
-  payload?: any[]
+  payload?: TooltipPayload<{ start?: number; end?: number; label?: string; count?: number }>
   metric: "rentBurden" | "stress" | "ndi" | "insuranceSentiment"
 }) {
   if (!active || !payload?.length) return null
-  const bin = payload?.[0]?.payload as { start?: number; end?: number; label?: string; count?: number } | undefined
+  const bin = payload?.[0]?.payload
   if (!bin) return null
 
   const count = typeof bin.count === "number" ? bin.count : 0
@@ -221,11 +235,11 @@ function GroupTooltip({
   metric
 }: {
   active?: boolean
-  payload?: any[]
+  payload?: TooltipPayload<{ key?: string; count?: number; coverage?: number; value?: number | null }>
   metric: "rentBurden" | "ndi" | "stress" | "rent" | "oopYearly" | "insuranceSentiment"
 }) {
   if (!active || !payload?.length) return null
-  const p = payload?.[0]?.payload as { key?: string; count?: number; coverage?: number; value?: number | null } | undefined
+  const p = payload?.[0]?.payload
   if (!p) return null
   const label = p.key ?? "—"
   const count = typeof p.count === "number" ? p.count : 0
@@ -256,11 +270,15 @@ function GroupTooltip({
   )
 }
 
-function HealthcareScatterTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function HealthcareScatterTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ oopYearly?: number; stress?: number; sentiment?: number; department?: string }>
+}) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as
-    | { oopYearly?: number; stress?: number; sentiment?: number; department?: string }
-    | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
 
   return (
@@ -289,11 +307,15 @@ function HealthcareScatterTooltip({ active, payload }: { active?: boolean; paylo
   )
 }
 
-function HealthcareOopSentimentTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function HealthcareOopSentimentTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ oopYearly?: number; sentiment?: number; stress?: number; department?: string }>
+}) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as
-    | { oopYearly?: number; sentiment?: number; stress?: number; department?: string }
-    | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
   return (
     <div className="rounded-xl border border-border/60 bg-card/95 p-3 text-sm text-card-foreground shadow-md backdrop-blur">
@@ -321,11 +343,15 @@ function HealthcareOopSentimentTooltip({ active, payload }: { active?: boolean; 
   )
 }
 
-function SentimentStressTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function SentimentStressTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ sentiment?: number; stress?: number; oopYearly?: number; department?: string }>
+}) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as
-    | { sentiment?: number; stress?: number; oopYearly?: number; department?: string }
-    | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
   return (
     <div className="rounded-xl border border-border/60 bg-card/95 p-3 text-sm text-card-foreground shadow-md backdrop-blur">
@@ -351,11 +377,15 @@ function SentimentStressTooltip({ active, payload }: { active?: boolean; payload
   )
 }
 
-function ExpenseTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function ExpenseTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ name?: string; value?: number; coverageCount?: number; coveragePct?: number }>
+}) {
   if (!active || !payload?.length) return null
-  const p = payload?.[0]?.payload as
-    | { name?: string; value?: number; coverageCount?: number; coveragePct?: number }
-    | undefined
+  const p = payload?.[0]?.payload
   if (!p) return null
 
   const value = typeof p.value === "number" && Number.isFinite(p.value) ? formatCurrency(p.value) : "—"
@@ -375,9 +405,15 @@ function ExpenseTooltip({ active, payload }: { active?: boolean; payload?: any[]
   )
 }
 
-function ExpenseCoverageTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+function ExpenseCoverageTooltip({
+  active,
+  payload
+}: {
+  active?: boolean
+  payload?: TooltipPayload<{ name?: string; count?: number; pct?: number }>
+}) {
   if (!active || !payload?.length) return null
-  const p = payload?.[0]?.payload as { name?: string; count?: number; pct?: number } | undefined
+  const p = payload?.[0]?.payload
   if (!p) return null
 
   const count = typeof p.count === "number" && Number.isFinite(p.count) ? p.count : 0
@@ -944,18 +980,7 @@ export default function Dashboard() {
     ndiCoverage
   ])
 
-  const quotes = React.useMemo(() => {
-    if (receiptCategory === "raises") return filtered.flatMap((r) => r.receipts.raises)
-    if (receiptCategory === "funding") return filtered.flatMap((r) => r.receipts.funding)
-    if (receiptCategory === "general") return filtered.flatMap((r) => r.receipts.general)
-    return filtered.flatMap((r) => r.comments)
-  }, [filtered, receiptCategory])
-  const globalQuotes = React.useMemo(() => {
-    if (receiptCategory === "raises") return (rows ?? []).flatMap((r) => r.receipts.raises)
-    if (receiptCategory === "funding") return (rows ?? []).flatMap((r) => r.receipts.funding)
-    if (receiptCategory === "general") return (rows ?? []).flatMap((r) => r.receipts.general)
-    return (rows ?? []).flatMap((r) => r.comments)
-  }, [rows, receiptCategory])
+  const localCount = React.useMemo(() => (rows ?? []).filter((r) => r.id.startsWith("local-")).length, [rows])
 
   const receiptItemsFiltered = React.useMemo(() => {
     const items: ReceiptItem[] = []
@@ -1208,6 +1233,12 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href="#/submit">
+                  <Plus className="h-4 w-4" />
+                  Add your data
+                </a>
+              </Button>
               <Badge className="bg-muted/30">
                 <MapPin className="mr-1 h-3.5 w-3.5 opacity-70" />
                 Salt Lake City area
@@ -1260,6 +1291,11 @@ export default function Dashboard() {
             <Badge className="bg-muted/30">
               Data source: <span className="ml-1 font-mono text-[11px]">{dataSource ?? (hasSupabaseEnv() ? "supabase" : "csv")}</span>
             </Badge>
+            {localCount ? (
+              <Badge className="bg-muted/30">
+                Local submissions: <span className="ml-1 font-mono text-[11px]">{localCount}</span>
+              </Badge>
+            ) : null}
           </div>
           <section
             className={cn(

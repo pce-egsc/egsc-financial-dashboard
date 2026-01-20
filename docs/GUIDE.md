@@ -10,9 +10,11 @@
 
 - App entry: `src/App.tsx`
 - Main UI: `src/components/Dashboard.tsx`
+- Submission form: `src/components/SubmitPage.tsx` (hash route: `#/submit`)
 - Filters: `src/components/MultiSelect.tsx`
 - Quotes: `src/components/Receipts.tsx`
 - Data ingest: `src/utils/loadSurvey.ts` (prefers Supabase when `VITE_SUPABASE_*` env vars exist; otherwise falls back to `public/financial_survey_raw_data.csv`)
+- Local-only submissions: `src/utils/localSubmissions.ts` (export + merge into dashboard)
 - Cleaning + KPIs: `src/utils/cleanData.ts`
 - Stats helpers: `src/utils/stats.ts`
 - Zip centroids: `src/utils/zipGeo.ts`
