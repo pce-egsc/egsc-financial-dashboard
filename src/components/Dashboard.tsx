@@ -288,7 +288,7 @@ function GroupTooltip({
 }: {
   active?: boolean
   payload?: TooltipPayload<{ key?: string; count?: number; coverage?: number; value?: number | null }>
-  metric: "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment"
+  metric: "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment" | "semestersTa"
 }) {
   if (!active || !payload?.length) return null
   const p = payload?.[0]?.payload
@@ -302,7 +302,7 @@ function GroupTooltip({
       ? "—"
       : metric === "rentBurden"
         ? formatPct(p.value)
-        : metric === "stress" || metric === "insuranceSentiment"
+        : metric === "stress" || metric === "insuranceSentiment" || metric === "semestersTa"
           ? p.value.toFixed(1)
           : formatCurrency(p.value)
 
@@ -518,7 +518,7 @@ export default function Dashboard() {
   const [multiBreakdownSort, setMultiBreakdownSort] = React.useState<"value" | "n" | "coverage" | "alpha">("value")
   const [roommatesMetric, setRoommatesMetric] = React.useState<"rentBurden" | "rent" | "ndi">("rentBurden")
   const [departmentMetric, setDepartmentMetric] = React.useState<
-    "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment"
+    "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment" | "semestersTa"
   >("rentBurden")
   const [departmentSort, setDepartmentSort] = React.useState<"value" | "n" | "coverage" | "alpha">("value")
 
@@ -758,6 +758,7 @@ export default function Dashboard() {
 	      if (departmentMetric === "ndi") return rs.map((r) => r.ndiMonthly)
 	      if (departmentMetric === "stress") return rs.map((r) => r.stress)
 	      if (departmentMetric === "salary") return rs.map((r) => r.salaryYearly)
+	      if (departmentMetric === "semestersTa") return rs.map((r) => r.semestersTa)
 	      if (departmentMetric === "oopYearly") return rs.map((r) => r.healthcareOutOfPocketYearly)
 	      if (departmentMetric === "insuranceSentiment") return rs.map((r) => r.healthcarePlanSentiment)
 	      return rs.map((r) => r.rentMonthly)
@@ -2567,6 +2568,7 @@ export default function Dashboard() {
 		                        <SelectContent>
 		                          <SelectItem value="rentBurden">Rent Burden</SelectItem>
 		                          <SelectItem value="salary">Salary</SelectItem>
+		                          <SelectItem value="semestersTa">TAships</SelectItem>
 		                          <SelectItem value="ndi">NDI</SelectItem>
 		                          <SelectItem value="stress">Stress</SelectItem>
 		                          <SelectItem value="rent">Rent</SelectItem>
@@ -2603,16 +2605,17 @@ export default function Dashboard() {
                             tick={{ fontSize: 11 }}
                           />
 	                          <YAxis
-	                            allowDecimals={departmentMetric === "insuranceSentiment"}
+	                            allowDecimals={departmentMetric === "insuranceSentiment" || departmentMetric === "semestersTa"}
 	                            tickFormatter={(v) => {
 	                              const n = Number(v)
 	                              if (!Number.isFinite(n)) return ""
 	                              if (departmentMetric === "rentBurden") return `${Math.round(n)}%`
 	                              if (departmentMetric === "stress") return n.toFixed(0)
+	                              if (departmentMetric === "semestersTa") return n.toFixed(1)
 	                              if (departmentMetric === "insuranceSentiment") return n.toFixed(1)
 	                              return formatCurrency(n, { compact: true })
 	                            }}
-	                            width={departmentMetric === "insuranceSentiment" ? 34 : 58}
+	                            width={departmentMetric === "insuranceSentiment" ? 34 : departmentMetric === "semestersTa" ? 46 : 58}
 	                          />
                           <Tooltip wrapperStyle={{ outline: "none" }} content={<GroupTooltip metric={departmentMetric} />} />
                           <Bar dataKey="value" radius={[10, 10, 0, 0]}>

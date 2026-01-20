@@ -14,6 +14,7 @@ export type SurveyResponsesCleanInsert = {
   residency: string
   zip: string | null
   stress: number | null
+  semesters_ta: number | null
   salary_yearly: number | null
   rent_monthly: number | null
   utilities_monthly: number | null

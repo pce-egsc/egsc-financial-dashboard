@@ -414,6 +414,34 @@ def parse_dependents_count(value: Any) -> int | None:
     return None
 
 
+def parse_semesters_ta(value: Any) -> float | None:
+    raw = _as_clean_string(value)
+    if not raw:
+        return None
+    s = raw.lower()
+
+    if not re.search(r"\d", s):
+        if re.search(r"\b(no|none|never)\b", s):
+            return 0.0
+        if _is_missing(value):
+            return None
+
+    range_avg = _parse_range_average(s)
+    if range_avg is not None and 0.0 <= range_avg <= 40.0:
+        return range_avg
+
+    m = re.search(r"\b(\d+)\s*\+\b", s)
+    if m:
+        try:
+            n = float(m.group(1))
+        except ValueError:
+            n = None
+        if n is not None and 0.0 <= n <= 40.0:
+            return n
+
+    return _extract_first_plausible_number(s, min_value=0.0, max_value=40.0)
+
+
 def parse_roommates(value: Any) -> tuple[str | None, str]:
     if _is_missing(value):
         return (None, "Unknown")
@@ -465,6 +493,7 @@ class ColumnKeys:
     department_key: str | None
     zip_key: str | None
     stress_key: str | None
+    semesters_ta_key: str | None
     discuss_salary_key: str | None
     asked_for_raise_key: str | None
     received_raise_key: str | None
@@ -523,6 +552,14 @@ def _resolve_column_keys(rows: list[dict[str, Any]]) -> ColumnKeys:
         department_key=pick("student-department", "student department", "graduate degree program"),
         zip_key=pick("zip-code", "zip code"),
         stress_key=pick("financial-stress-score", "financial stress", "financially stressed"),
+        semesters_ta_key=pick(
+            "semesters-ta",
+            "semesters ta",
+            "ta semesters",
+            "ta-ships",
+            "taships",
+            "teaching assistant semesters",
+        ),
         discuss_salary_key=pick("discuss-salary-peers", "discuss salary with peers"),
         asked_for_raise_key=pick("asked-for-raise", "asked for raise"),
         received_raise_key=pick("received-raise", "received raise"),
@@ -578,6 +615,7 @@ def clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         residency = standardize_residency(row.get(keys.residency_key, "") if keys.residency_key else "")
         zip_code = parse_zip(row.get(keys.zip_key, "") if keys.zip_key else "")
         stress = parse_stress(row.get(keys.stress_key, "") if keys.stress_key else "")
+        semesters_ta = parse_semesters_ta(row.get(keys.semesters_ta_key, "") if keys.semesters_ta_key else "")
 
         rent_contributors_raw, roommates = parse_roommates(
             row.get(keys.rent_contributors_key, "") if keys.rent_contributors_key else ""
@@ -746,6 +784,7 @@ def clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "residency": residency,
                 "zip": zip_code,
                 "stress": stress,
+                "semesters_ta": semesters_ta,
                 "salary_yearly": salary_yearly,
                 "rent_monthly": rent_monthly,
                 "utilities_monthly": utilities_monthly,
@@ -858,6 +897,7 @@ def main() -> int:
             "residency",
             "zip",
             "stress",
+            "semesters_ta",
             "salary_yearly",
             "rent_monthly",
             "utilities_monthly",

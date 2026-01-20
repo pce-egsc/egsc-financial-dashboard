@@ -9,6 +9,7 @@ type SupabaseDashboardRow = {
   residency: string | null
   zip: string | null
   stress: number | string | null
+  semesters_ta?: number | string | null
   salary_yearly: number | string | null
   rent_monthly: number | string | null
   utilities_monthly: number | string | null
@@ -72,6 +73,7 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
     residency: standardizeResidency(r.residency ?? ""),
     zip: r.zip ?? null,
     stress: toNullableNumber(r.stress) as number | null,
+    semestersTa: toNullableNumber(r.semesters_ta ?? null),
     rentContributorsRaw: r.rent_contributors_raw ?? null,
     roommates: (r.roommates ?? "Unknown") as CleanRow["roommates"],
     dependentsCount: toNullableInt(r.dependents_count),

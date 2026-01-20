@@ -470,6 +470,7 @@ export function SubmitPage() {
       residency: cleaned.residency,
       zip: cleaned.zip,
       stress: cleaned.stress,
+      semesters_ta: cleaned.semestersTa,
       salary_yearly: cleaned.salaryYearly,
       rent_monthly: cleaned.rentMonthly,
       utilities_monthly: cleaned.utilitiesMonthly,

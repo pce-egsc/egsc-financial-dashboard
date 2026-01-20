@@ -20,6 +20,7 @@ Columns:
 - `residency text` (`In-state` | `Out-of-state` | `International` | `Unknown`)
 - `zip text`
 - `stress smallint` (1–10)
+- `semesters_ta numeric`
 - `salary_yearly numeric`
 - `rent_monthly numeric`
 - `utilities_monthly numeric`

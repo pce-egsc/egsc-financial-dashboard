@@ -17,6 +17,7 @@ export type CleanRow = {
   residency: Residency
   zip: string | null
   stress: number | null
+  semestersTa: number | null
   rentContributorsRaw: string | null
   roommates: RoommateCategory
   dependentsCount: number | null
@@ -227,11 +228,34 @@ export function parseZip(value: unknown): string | null {
   return match ? match[1] : null
 }
 
+export function parseSemestersTa(value: unknown): number | null {
+  const raw = asCleanString(value)
+  if (!raw) return null
+  const s = raw.toLowerCase()
+
+  if (!/\d/.test(s)) {
+    if (/\b(no|none|never)\b/i.test(s)) return 0
+    if (isMissing(value)) return null
+  }
+
+  const rangeAvg = parseRangeAverage(s)
+  if (rangeAvg != null && rangeAvg >= 0 && rangeAvg <= 40) return rangeAvg
+
+  const plusMatch = s.match(/\b(\d+)\s*\+\b/)
+  if (plusMatch) {
+    const n = Number(plusMatch[1])
+    if (Number.isFinite(n) && n >= 0 && n <= 40) return n
+  }
+
+  return extractFirstPlausibleNumber(raw, { min: 0, max: 40 })
+}
+
 type ColumnKeys = {
   residencyKey: string | null
   departmentKey: string | null
   zipKey: string | null
   stressKey: string | null
+  semestersTaKey: string | null
   discussSalaryKey: string | null
   askedForRaiseKey: string | null
   receivedRaiseKey: string | null
@@ -283,6 +307,14 @@ function resolveColumnKeys(rows: RawRow[]): ColumnKeys {
     departmentKey: pick("student-department", "student department", "graduate degree program"),
     zipKey: pick("zip-code", "zip code"),
     stressKey: pick("financial-stress-score", "financial stress", "financially stressed"),
+    semestersTaKey: pick(
+      "semesters-ta",
+      "semesters ta",
+      "ta semesters",
+      "ta-ships",
+      "taships",
+      "teaching assistant semesters"
+    ),
     discussSalaryKey: pick("discuss-salary-peers", "discuss salary with peers"),
     askedForRaiseKey: pick("asked-for-raise", "asked for raise"),
     receivedRaiseKey: pick("received-raise", "received raise"),
@@ -494,6 +526,7 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
     const residency = standardizeResidency(keys.residencyKey ? row[keys.residencyKey] : "")
     const zip = parseZip(keys.zipKey ? row[keys.zipKey] : "")
     const stress = parseStress(keys.stressKey ? row[keys.stressKey] : "")
+    const semestersTa = parseSemestersTa(keys.semestersTaKey ? row[keys.semestersTaKey] : "")
 
     const roommates = parseRoommates(keys.rentContributorsKey ? row[keys.rentContributorsKey] : "")
     const dependentsCount = parseDependentsCount(keys.dependentsKey ? row[keys.dependentsKey] : "")
@@ -625,6 +658,7 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
       residency,
       zip,
       stress,
+      semestersTa,
       rentContributorsRaw: roommates.raw,
       roommates: roommates.category,
       dependentsCount,

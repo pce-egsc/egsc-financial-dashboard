@@ -132,8 +132,8 @@ This document explains what each visualization shows, what the axes/encodings me
 - **Appropriate inference:** Use as “these variables co-occur” evidence; do not interpret correlation as causation.
 
 ### Department comparison
-- **What it shows:** A bar chart of department-level means for a selected metric (rent burden / NDI / stress / rent / yearly OOP / insurance sentiment).
-- **Controls:** Metric, Sort (value/n/coverage/A–Z), and Top-N (to keep labels readable).
+- **What it shows:** A bar chart of department-level means for a selected metric (rent burden / salary / TAships / NDI / stress / rent / yearly OOP / insurance sentiment).
+- **Controls:** Metric and Sort (value/n/coverage/A–Z).
 - **Interpretation:** Departments with `n<2` are hidden; use this as a directional comparison, not a definitive ranking.
 
 ### Avg expenses breakdown (bar chart)
