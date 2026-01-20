@@ -35,6 +35,19 @@ If you change parsing rules, validate against `financial_survey_raw_data.csv` (t
 2. Add a new card to `src/components/Dashboard.tsx`.
 3. Prefer shadcn/ui `Card`, `Select`, and `Slider` patterns for consistent “vibe-kanban” aesthetics.
 
+## Recent additions (data visual overhaul)
+
+- Zip map now supports selecting bubble **size** and **color** metrics from the map header controls.
+- Filtered summaries now include “Advocacy KPIs” (threshold-based percentages) and a selectable **distribution histogram**.
+- Filtered summaries now include “Raise pipeline” KPIs and a selectable “Group comparison” chart.
+- Global receipts now support category switching (All / Raises / Funding / General).
+- Added healthcare parsing and visuals (yearly out-of-pocket + insurance sentiment).
+- Added multi-select breakdown (funding sources / insurance types) for advocacy-ready group comparisons.
+- Added roommates-focused narrative view and improved group/small-n coverage labeling.
+- Added department color legend for the rent-burden vs stress scatter.
+- Added NDI/stress and sentiment/stress scatters, department comparison, expense coverage, and parking vs transport.
+- Receipts now include optional metadata chips (department/residency/roommates).
+
 ## Vibe Kanban workflow
 
 This repo includes the Vibe Kanban Web Companion for point-and-click navigation from the running app to source code:

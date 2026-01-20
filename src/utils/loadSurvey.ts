@@ -64,6 +64,19 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
     residency: standardizeResidency(r.residency ?? ""),
     zip: r.zip ?? null,
     stress: toNullableNumber(r.stress) as number | null,
+    rentContributorsRaw: null,
+    roommates: "Unknown",
+    dependentsCount: null,
+    fundingSources: [],
+    hasExternalSupport: null,
+    externalSupportMonthly: null,
+    paysParkingPermit: null,
+    discussSalaryWithPeers: null,
+    askedForRaise: null,
+    receivedRaise: null,
+    insuranceTypes: [],
+    healthcareOutOfPocketYearly: null,
+    healthcarePlanSentiment: null,
     salaryYearly: toNullableNumber(r.salary_yearly),
     rentMonthly: toNullableNumber(r.rent_monthly),
     utilitiesMonthly: toNullableNumber(r.utilities_monthly),
@@ -79,6 +92,11 @@ export async function loadSurveyFromSupabaseDashboard(view = "survey_responses_d
     monthlyOutflowTotal: toNullableNumber(r.monthly_outflow_total),
     ndiMonthly: toNullableNumber(r.ndi_monthly),
     rentBurdenPct: toNullableNumber(r.rent_burden_pct),
+    receipts: {
+      raises: [],
+      funding: [],
+      general: Array.isArray(r.comments) ? r.comments : []
+    },
     comments: Array.isArray(r.comments) ? r.comments : []
   }))
 }

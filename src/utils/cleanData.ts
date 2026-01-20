@@ -9,12 +9,27 @@ export type ExpensesMonthly = {
   discretionary: number | null
 }
 
+export type RoommateCategory = "No roommates" | "1 roommate" | "2+ roommates" | "Partner/family" | "Parents" | "Other" | "Unknown"
+
 export type CleanRow = {
   id: string
   department: string
   residency: Residency
   zip: string | null
   stress: number | null
+  rentContributorsRaw: string | null
+  roommates: RoommateCategory
+  dependentsCount: number | null
+  fundingSources: string[]
+  hasExternalSupport: boolean | null
+  externalSupportMonthly: number | null
+  paysParkingPermit: boolean | null
+  discussSalaryWithPeers: boolean | null
+  askedForRaise: boolean | null
+  receivedRaise: boolean | null
+  insuranceTypes: string[]
+  healthcareOutOfPocketYearly: number | null
+  healthcarePlanSentiment: number | null
   salaryYearly: number | null
   rentMonthly: number | null
   utilitiesMonthly: number | null
@@ -23,6 +38,11 @@ export type CleanRow = {
   monthlyOutflowTotal: number | null
   ndiMonthly: number | null
   rentBurdenPct: number | null
+  receipts: {
+    raises: string[]
+    funding: string[]
+    general: string[]
+  }
   comments: string[]
 }
 
@@ -210,6 +230,23 @@ type ColumnKeys = {
   departmentKey: string | null
   zipKey: string | null
   stressKey: string | null
+  discussSalaryKey: string | null
+  askedForRaiseKey: string | null
+  receivedRaiseKey: string | null
+  raiseRequestDetailsKey: string | null
+  raiseReceivedDetailsKey: string | null
+  rentContributorsKey: string | null
+  dependentsKey: string | null
+  fundingSourcesKey: string | null
+  hasExternalSupportKey: string | null
+  externalSupportAmountKey: string | null
+  paysParkingPermitKey: string | null
+  commentsSalaryRaisesKey: string | null
+  commentsFundingKey: string | null
+  commentsGeneralKey: string | null
+  insuranceTypeKey: string | null
+  oopYearlyKey: string | null
+  insuranceSentimentKey: string | null
   salaryKey: string | null
   rentKey: string | null
   utilitiesKey: string | null
@@ -244,6 +281,23 @@ function resolveColumnKeys(rows: RawRow[]): ColumnKeys {
     departmentKey: pick("student-department", "student department", "graduate degree program"),
     zipKey: pick("zip-code", "zip code"),
     stressKey: pick("financial-stress-score", "financial stress", "financially stressed"),
+    discussSalaryKey: pick("discuss-salary-peers", "discuss salary with peers"),
+    askedForRaiseKey: pick("asked-for-raise", "asked for raise"),
+    receivedRaiseKey: pick("received-raise", "received raise"),
+    raiseRequestDetailsKey: pick("raise-request-details", "raise request details"),
+    raiseReceivedDetailsKey: pick("raise-received-details", "raise received details"),
+    rentContributorsKey: pick("rent-contributors", "rent contributors", "roommates"),
+    dependentsKey: pick("has-dependents", "dependents"),
+    fundingSourcesKey: pick("funding-sources", "funding sources"),
+    hasExternalSupportKey: pick("has-external-support", "external support", "side job"),
+    externalSupportAmountKey: pick("external-support-amount", "external support amount"),
+    paysParkingPermitKey: pick("pays-parking-permit", "pay parking permit", "parking permit"),
+    commentsSalaryRaisesKey: pick("comments-salary-raises", "salary raises comments"),
+    commentsFundingKey: pick("comments-funding", "funding comments"),
+    commentsGeneralKey: pick("comments-general", "general comments", "additional comments"),
+    insuranceTypeKey: pick("health-insurance-type", "health insurance type", "insurance type"),
+    oopYearlyKey: pick("yearly-healthcare-out-of-pocket", "healthcare out-of-pocket", "out of pocket"),
+    insuranceSentimentKey: pick("healthcare-plan-sentiment", "healthcare plan sentiment", "insurance sentiment"),
     salaryKey: pick("yearly-salary-pretax", "current yearly salary", "yearly salary", "annual salary"),
     rentKey: pick("monthly-rent-cost", "monthly rent", "rent mortgage each month", "pay for rent/mortgage each month"),
     utilitiesKey: pick("monthly-utilities-cost", "utilities each month", "monthly utilities", "utilities"),
@@ -275,6 +329,133 @@ function resolveColumnKeys(rows: RawRow[]): ColumnKeys {
     ),
     commentKeys: keys.filter((k) => normalizeHeaderKey(k).includes("comment") || normalizeHeaderKey(k).includes("thought"))
   }
+}
+
+function parseYesNo(value: unknown): boolean | null {
+  if (isMissing(value)) return null
+  const raw = asCleanString(value)
+  if (!raw) return null
+  const s = raw.toLowerCase()
+  if (s.includes("yes")) return true
+  if (s.includes("no")) return false
+  return null
+}
+
+function splitMultiSelect(value: unknown): string[] {
+  if (isMissing(value)) return []
+  const raw = asCleanString(value)
+  if (!raw) return []
+  const parts = raw
+    .split(";")
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter((s) => s && !isMissing(s))
+  const uniq = [...new Set(parts)]
+  return uniq
+}
+
+function parseLikertInteger(value: unknown, opts: { min: number; max: number }): number | null {
+  if (isMissing(value)) return null
+  const raw = asCleanString(value)
+  const n = Number.parseInt(raw, 10)
+  if (!Number.isFinite(n)) return null
+  if (n < opts.min || n > opts.max) return null
+  return n
+}
+
+function normalizeInsuranceTypeLabel(label: string): string {
+  const s = label.toLowerCase()
+  if (s.includes("graduate student insurance")) return "Graduate student insurance"
+  if (s.includes("medicaid")) return "Medicaid"
+  if (s.includes("marketplace") || s.includes("aca") || s.includes("affordable care")) return "Marketplace/ACA"
+  if (s.includes("parent")) return "Parent insurance"
+  if (s.includes("spouse") || s.includes("partner")) return "Spouse/partner insurance"
+  if (s.includes("uninsured") || s === "none" || s === "no") return "Uninsured"
+  return label
+}
+
+function normalizeFundingSourceLabel(label: string): string {
+  const s = label.toLowerCase()
+  if (/\bra\b/.test(s) || s.includes("research assistant")) return "RA"
+  if (/\bta\b/.test(s) || s.includes("teaching assistant")) return "TA"
+  if (s.includes("fellow")) return "Fellowship"
+  if (s.includes("scholar")) return "Scholarship"
+  if (s.includes("self") || s.includes("self-funded")) return "Self-funded"
+  if (s.includes("loan")) return "Loans"
+  if (s.includes("savings")) return "Savings"
+  if (s.includes("grant")) return "Grant"
+  return label
+}
+
+function parseMoneyWithKAndPeriod(value: unknown, opts: { min: number; max: number }): number | null {
+  if (isMissing(value)) return null
+  const rawOriginal = asCleanString(value)
+  if (!rawOriginal) return null
+
+  const raw = rawOriginal.toLowerCase().replace(/,/g, "")
+  const multiplier =
+    raw.includes("biweekly") ? 26 : raw.includes("weekly") ? 52 : raw.includes("monthly") || raw.includes("per month") ? 12 : 1
+
+  const rangeAvg = parseRangeAverage(raw)
+  const candidates = toNumberCandidates(raw)
+  if (!candidates.length && rangeAvg == null) return null
+
+  let base = rangeAvg ?? candidates[0]
+  if (raw.includes("k")) {
+    const kMatch = raw.match(/(-?\d+(?:\.\d+)?)\s*k/)
+    if (kMatch) {
+      const n = Number(kMatch[1])
+      if (Number.isFinite(n)) base = n * 1000
+    } else if (base < 1000) {
+      base = base * 1000
+    }
+  }
+
+  const yearly = base * multiplier
+  if (!Number.isFinite(yearly)) return null
+  if (yearly < opts.min || yearly > opts.max) return null
+  return yearly
+}
+
+function parseDependentsCount(value: unknown): number | null {
+  if (isMissing(value)) return null
+  const raw = asCleanString(value)
+  if (!raw) return null
+  const s = raw.toLowerCase()
+  if (s === "no" || s.includes("no depend")) return 0
+  const m = s.match(/yes\s*-\s*(\d+)/)
+  if (m) {
+    const n = Number.parseInt(m[1], 10)
+    if (Number.isFinite(n) && n >= 0) return n
+  }
+  if (s.includes("3+") || s.includes("3 +")) return 3
+  return null
+}
+
+function parseRoommates(value: unknown): { raw: string | null; category: RoommateCategory } {
+  if (isMissing(value)) return { raw: null, category: "Unknown" }
+  const raw = asCleanString(value)
+  if (!raw) return { raw: null, category: "Unknown" }
+  const s = raw.toLowerCase()
+
+  if (s.includes("no roommates")) return { raw, category: "No roommates" }
+  const m = s.match(/(\d+)\s*other/)
+  if (m) {
+    const n = Number.parseInt(m[1], 10)
+    if (Number.isFinite(n) && n === 1) return { raw, category: "1 roommate" }
+    if (Number.isFinite(n) && n >= 2) return { raw, category: "2+ roommates" }
+  }
+  if (s.includes("spouse") || s.includes("partner") || s.includes("family")) return { raw, category: "Partner/family" }
+  if (s.includes("parent")) return { raw, category: "Parents" }
+  if (s.includes("roommate")) return { raw, category: "Other" }
+
+  return { raw, category: "Other" }
+}
+
+function normalizeReceipt(value: unknown): string | null {
+  if (isMissing(value)) return null
+  const raw = asCleanString(value).replace(/\s+/g, " ").trim()
+  if (!raw) return null
+  return raw
 }
 
 function parseExpenseWithHeuristics(
@@ -310,6 +491,31 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
     const residency = standardizeResidency(keys.residencyKey ? row[keys.residencyKey] : "")
     const zip = parseZip(keys.zipKey ? row[keys.zipKey] : "")
     const stress = parseStress(keys.stressKey ? row[keys.stressKey] : "")
+
+    const roommates = parseRoommates(keys.rentContributorsKey ? row[keys.rentContributorsKey] : "")
+    const dependentsCount = parseDependentsCount(keys.dependentsKey ? row[keys.dependentsKey] : "")
+    const fundingSources = splitMultiSelect(keys.fundingSourcesKey ? row[keys.fundingSourcesKey] : "").map(normalizeFundingSourceLabel)
+    const hasExternalSupport = parseYesNo(keys.hasExternalSupportKey ? row[keys.hasExternalSupportKey] : "")
+    const externalSupportMonthly = parseMoneyValue(keys.externalSupportAmountKey ? row[keys.externalSupportAmountKey] : "", {
+      min: 0,
+      max: 10_000,
+      allowRange: true
+    })
+    const paysParkingPermit = parseYesNo(keys.paysParkingPermitKey ? row[keys.paysParkingPermitKey] : "")
+
+    const discussSalaryWithPeers = parseYesNo(keys.discussSalaryKey ? row[keys.discussSalaryKey] : "")
+    const askedForRaise = parseYesNo(keys.askedForRaiseKey ? row[keys.askedForRaiseKey] : "")
+    const receivedRaise = parseYesNo(keys.receivedRaiseKey ? row[keys.receivedRaiseKey] : "")
+
+    const insuranceTypes = splitMultiSelect(keys.insuranceTypeKey ? row[keys.insuranceTypeKey] : "").map(normalizeInsuranceTypeLabel)
+    const healthcareOutOfPocketYearly = parseMoneyWithKAndPeriod(keys.oopYearlyKey ? row[keys.oopYearlyKey] : "", {
+      min: 0,
+      max: 50_000
+    })
+    const healthcarePlanSentiment = parseLikertInteger(keys.insuranceSentimentKey ? row[keys.insuranceSentimentKey] : "", {
+      min: 1,
+      max: 5
+    })
 
     const salaryYearly = parseSalaryYearly(keys.salaryKey ? row[keys.salaryKey] : "")
     const rentMonthly = parseMoneyValue(keys.rentKey ? row[keys.rentKey] : "", {
@@ -387,10 +593,28 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
     const rentBurdenPct =
       salaryYearly == null || rentMonthly == null ? null : (rentMonthly * 12 * 100) / salaryYearly
 
-    const comments = keys.commentKeys
-      .map((k) => asCleanString(row[k]))
-      .map((s) => s.replace(/\s+/g, " ").trim())
-      .filter((s) => s && !isMissing(s))
+    const raisesReceipts = [
+      keys.raiseRequestDetailsKey ? row[keys.raiseRequestDetailsKey] : null,
+      keys.raiseReceivedDetailsKey ? row[keys.raiseReceivedDetailsKey] : null,
+      keys.commentsSalaryRaisesKey ? row[keys.commentsSalaryRaisesKey] : null
+    ]
+      .map(normalizeReceipt)
+      .filter((s): s is string => !!s)
+
+    const fundingReceipts = [keys.commentsFundingKey ? row[keys.commentsFundingKey] : null]
+      .map(normalizeReceipt)
+      .filter((s): s is string => !!s)
+
+    const generalReceipts = [keys.commentsGeneralKey ? row[keys.commentsGeneralKey] : null]
+      .map(normalizeReceipt)
+      .filter((s): s is string => !!s)
+
+    const comments = [
+      ...keys.commentKeys.map((k) => normalizeReceipt(row[k])).filter((s): s is string => !!s),
+      ...raisesReceipts,
+      ...fundingReceipts,
+      ...generalReceipts
+    ].filter((s, i, a) => a.indexOf(s) === i)
 
     return {
       id: `row-${idx + 1}`,
@@ -398,6 +622,19 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
       residency,
       zip,
       stress,
+      rentContributorsRaw: roommates.raw,
+      roommates: roommates.category,
+      dependentsCount,
+      fundingSources,
+      hasExternalSupport,
+      externalSupportMonthly,
+      paysParkingPermit,
+      discussSalaryWithPeers,
+      askedForRaise,
+      receivedRaise,
+      insuranceTypes,
+      healthcareOutOfPocketYearly,
+      healthcarePlanSentiment,
       salaryYearly,
       rentMonthly,
       utilitiesMonthly,
@@ -413,6 +650,11 @@ export function cleanData(rows: RawRow[]): CleanRow[] {
       monthlyOutflowTotal,
       ndiMonthly,
       rentBurdenPct,
+      receipts: {
+        raises: raisesReceipts,
+        funding: fundingReceipts,
+        general: generalReceipts
+      },
       comments
     }
   })
