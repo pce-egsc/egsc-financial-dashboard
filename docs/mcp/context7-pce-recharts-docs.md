@@ -41,3 +41,17 @@ Source: https://github.com/recharts/recharts/wiki/Axis-domains-and-ticks
 Scatter charts can include a `<Legend />` alongside `<Tooltip />` to label multiple series (e.g., multiple `<Scatter>` groups).
 
 Source: https://context7.com/recharts/recharts/llms.txt
+
+## Force axis tick positions with `ticks` + `domain`
+
+Use `ticks={[...]}` to explicitly set tick marks/labels, and `domain={[min, max]}` to control the scale bounds.
+
+```jsx
+<YAxis
+  domain={[0, 5000]}
+  ticks={[0, 1000, 2000, 3000, 4000, 5000]}
+  tickFormatter={(value) => `$${value}`}
+/>
+```
+
+Source: https://github.com/recharts/recharts/wiki/Axis-domains-and-ticks

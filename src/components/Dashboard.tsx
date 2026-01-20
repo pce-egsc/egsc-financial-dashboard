@@ -12,8 +12,8 @@ import {
   XAxis,
   YAxis
 } from "recharts"
-import { MapContainer, TileLayer, CircleMarker, Tooltip as LeafletTooltip } from "react-leaflet"
-import { AlertTriangle, BadgeDollarSign, Brain, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Percent, Plus } from "lucide-react"
+import { Circle, MapContainer, TileLayer, Tooltip as LeafletTooltip, ZoomControl, useMap } from "react-leaflet"
+import { AlertTriangle, BadgeDollarSign, Brain, ChevronDown, Home, Loader2, MapPin, Percent, Plus, SlidersHorizontal } from "lucide-react"
 
 import type { CleanRow, Residency } from "@/utils/cleanData"
 import { loadSurvey } from "@/utils/loadSurvey"
@@ -56,11 +56,32 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n))
 }
 
+function haversineMeters(aLat: number, aLon: number, bLat: number, bLon: number) {
+  const R = 6_371_000
+  const dLat = ((bLat - aLat) * Math.PI) / 180
+  const dLon = ((bLon - aLon) * Math.PI) / 180
+  const lat1 = (aLat * Math.PI) / 180
+  const lat2 = (bLat * Math.PI) / 180
+  const s1 = Math.sin(dLat / 2)
+  const s2 = Math.sin(dLon / 2)
+  const a = s1 * s1 + Math.cos(lat1) * Math.cos(lat2) * s2 * s2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
 function formatSignedCurrency(n: number) {
   const abs = Math.abs(n)
   const prefix = n > 0 ? "+" : n < 0 ? "−" : ""
   const amount = formatCurrency(abs)
   return `${prefix}${amount}`
+}
+
+function FitBounds({ bounds }: { bounds: [[number, number], [number, number]] | null }) {
+  const map = useMap()
+  React.useEffect(() => {
+    if (!bounds) return
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 })
+  }, [map, bounds])
+  return null
 }
 
 function stableHue(label: string): number {
@@ -77,9 +98,16 @@ function deptColor(department: string): string {
   return `hsl(${hue} 80% 55%)`
 }
 
+function formatCategoryLabel(label: string): string {
+  const s = label.trim()
+  if (!s) return "—"
+  if (/\bgship\b/i.test(s)) return "GSHIP"
+  if (/graduate student (health )?insurance( program)?/i.test(s)) return "GSHIP"
+  return s
+}
+
 function buildDepartmentSeries<T extends { department?: string }>(
-  points: T[],
-  topN: number
+  points: T[]
 ): Array<{ name: string; data: T[]; color: string }> {
   const byDept = new Map<string, T[]>()
   for (const p of points) {
@@ -90,24 +118,48 @@ function buildDepartmentSeries<T extends { department?: string }>(
   }
 
   const entries = [...byDept.entries()].sort((a, b) => b[1].length - a[1].length)
-  const keep = entries.slice(0, topN)
-  const rest = entries.slice(topN)
-  const other = rest.flatMap(([, ps]) => ps)
-
-  const series = keep.map(([name, data]) => ({ name, data, color: deptColor(name) }))
-  if (other.length) series.push({ name: "Other", data: other, color: "hsl(0 0% 60%)" })
-  return series
+  return entries.map(([name, data]) => ({ name, data, color: deptColor(name) }))
 }
 
 type ResidencyFilter = Residency | "All"
 
-function computeCoverage(list: CleanRow[]) {
-  const withSalary = list.filter((r) => r.salaryYearly != null).length
-  const withRent = list.filter((r) => r.rentMonthly != null).length
-  const withBoth = list.filter((r) => r.salaryYearly != null && r.rentMonthly != null).length
-  const withStress = list.filter((r) => r.stress != null).length
-  return { total: list.length, withSalary, withRent, withBoth, withStress }
-}
+	function computeCoverage(list: CleanRow[]) {
+	  const withSalary = list.filter((r) => r.salaryYearly != null).length
+	  const withRent = list.filter((r) => r.rentMonthly != null).length
+	  const withBoth = list.filter((r) => r.salaryYearly != null && r.rentMonthly != null).length
+	  const withStress = list.filter((r) => r.stress != null).length
+	  const withZip = list.filter((r) => r.zip != null).length
+	  const withUtilities = list.filter((r) => r.utilitiesMonthly != null).length
+	  const withExpensesAny = list.filter((r) => {
+	    const e = r.expensesMonthly
+	    return (
+	      e.groceriesDining != null ||
+	      e.transportation != null ||
+	      e.education != null ||
+	      e.healthcare != null ||
+	      e.debtPayments != null ||
+	      e.discretionary != null
+	    )
+	  }).length
+	  const withNdi = list.filter((r) => r.ndiMonthly != null).length
+	  const withRentBurden = list.filter((r) => r.rentBurdenPct != null).length
+	  const withOop = list.filter((r) => r.healthcareOutOfPocketYearly != null).length
+	  const withInsuranceSentiment = list.filter((r) => r.healthcarePlanSentiment != null).length
+	  return {
+	    total: list.length,
+	    withSalary,
+	    withRent,
+	    withBoth,
+	    withStress,
+	    withZip,
+	    withUtilities,
+	    withExpensesAny,
+	    withNdi,
+	    withRentBurden,
+	    withOop,
+	    withInsuranceSentiment
+	  }
+	}
 
 function percentOf(values: Array<number | null | undefined>, test: (n: number) => boolean): number | null {
   const xs = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v))
@@ -236,7 +288,7 @@ function GroupTooltip({
 }: {
   active?: boolean
   payload?: TooltipPayload<{ key?: string; count?: number; coverage?: number; value?: number | null }>
-  metric: "rentBurden" | "ndi" | "stress" | "rent" | "oopYearly" | "insuranceSentiment"
+  metric: "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment"
 }) {
   if (!active || !payload?.length) return null
   const p = payload?.[0]?.payload
@@ -452,7 +504,6 @@ export default function Dashboard() {
     "rentBurdenStress" | "ndiStress" | "oopStress" | "oopSentiment" | "sentimentStress"
   >("rentBurdenStress")
   const [relationshipColorBy, setRelationshipColorBy] = React.useState<"none" | "department">("department")
-  const [scatterDeptTopN, setScatterDeptTopN] = React.useState<4 | 6 | 8 | 12>(8)
   const [groupByField, setGroupByField] = React.useState<
     "roommates" | "residency" | "dependents" | "externalSupport" | "parkingPermit"
   >("roommates")
@@ -465,13 +516,11 @@ export default function Dashboard() {
     "count" | "rentBurden" | "ndi" | "stress" | "rent" | "oopYearly" | "insuranceSentiment"
   >("rentBurden")
   const [multiBreakdownSort, setMultiBreakdownSort] = React.useState<"value" | "n" | "coverage" | "alpha">("value")
-  const [multiBreakdownTopN, setMultiBreakdownTopN] = React.useState<8 | 12 | 20 | 999>(12)
   const [roommatesMetric, setRoommatesMetric] = React.useState<"rentBurden" | "rent" | "ndi">("rentBurden")
   const [departmentMetric, setDepartmentMetric] = React.useState<
-    "rentBurden" | "ndi" | "stress" | "rent" | "oopYearly" | "insuranceSentiment"
+    "rentBurden" | "ndi" | "stress" | "rent" | "salary" | "oopYearly" | "insuranceSentiment"
   >("rentBurden")
   const [departmentSort, setDepartmentSort] = React.useState<"value" | "n" | "coverage" | "alpha">("value")
-  const [departmentTopN, setDepartmentTopN] = React.useState<6 | 10 | 16 | 999>(10)
 
   React.useEffect(() => {
     let cancelled = false
@@ -695,23 +744,24 @@ export default function Dashboard() {
     [sentimentStressData]
   )
 
-  const departmentAgg = React.useMemo(() => {
-    const grouped = new Map<string, CleanRow[]>()
-    for (const row of filtered) {
-      const key = row.department || "Unknown"
+	  const departmentAgg = React.useMemo(() => {
+	    const grouped = new Map<string, CleanRow[]>()
+	    for (const row of filtered) {
+	      const key = row.department || "Unknown"
       const list = grouped.get(key) ?? []
       list.push(row)
       grouped.set(key, list)
     }
 
-    const metricValues = (rs: CleanRow[]) => {
-      if (departmentMetric === "rentBurden") return rs.map((r) => r.rentBurdenPct)
-      if (departmentMetric === "ndi") return rs.map((r) => r.ndiMonthly)
-      if (departmentMetric === "stress") return rs.map((r) => r.stress)
-      if (departmentMetric === "oopYearly") return rs.map((r) => r.healthcareOutOfPocketYearly)
-      if (departmentMetric === "insuranceSentiment") return rs.map((r) => r.healthcarePlanSentiment)
-      return rs.map((r) => r.rentMonthly)
-    }
+	    const metricValues = (rs: CleanRow[]) => {
+	      if (departmentMetric === "rentBurden") return rs.map((r) => r.rentBurdenPct)
+	      if (departmentMetric === "ndi") return rs.map((r) => r.ndiMonthly)
+	      if (departmentMetric === "stress") return rs.map((r) => r.stress)
+	      if (departmentMetric === "salary") return rs.map((r) => r.salaryYearly)
+	      if (departmentMetric === "oopYearly") return rs.map((r) => r.healthcareOutOfPocketYearly)
+	      if (departmentMetric === "insuranceSentiment") return rs.map((r) => r.healthcarePlanSentiment)
+	      return rs.map((r) => r.rentMonthly)
+	    }
 
     const value = (rs: CleanRow[]) => mean(metricValues(rs))
     const coverage = (rs: CleanRow[]) => metricValues(rs).filter((v): v is number => typeof v === "number" && Number.isFinite(v)).length
@@ -730,9 +780,8 @@ export default function Dashboard() {
       return (b.value ?? Number.NEGATIVE_INFINITY) - (a.value ?? Number.NEGATIVE_INFINITY)
     })
 
-    const topN = departmentTopN === 999 ? sorted.length : departmentTopN
-    return sorted.slice(0, Math.max(1, topN)).filter((r) => r.count >= 2)
-  }, [filtered, departmentMetric, departmentSort, departmentTopN])
+	    return sorted.filter((r) => r.count >= 2)
+	  }, [filtered, departmentMetric, departmentSort])
 
   const scatterData = React.useMemo(
     () =>
@@ -766,6 +815,42 @@ export default function Dashboard() {
       })
       .filter((x): x is NonNullable<typeof x> => !!x)
   }, [zipAgg])
+
+  const mapBounds = React.useMemo(() => {
+    if (!mapPoints.length) return null
+    let minLat = Number.POSITIVE_INFINITY
+    let maxLat = Number.NEGATIVE_INFINITY
+    let minLon = Number.POSITIVE_INFINITY
+    let maxLon = Number.NEGATIVE_INFINITY
+    for (const p of mapPoints) {
+      minLat = Math.min(minLat, p.lat)
+      maxLat = Math.max(maxLat, p.lat)
+      minLon = Math.min(minLon, p.lon)
+      maxLon = Math.max(maxLon, p.lon)
+    }
+    if (![minLat, maxLat, minLon, maxLon].every((n) => Number.isFinite(n))) return null
+    return [
+      [minLat, minLon],
+      [maxLat, maxLon]
+    ] as [[number, number], [number, number]]
+  }, [mapPoints])
+
+  const mapBaseRadiusM = React.useMemo(() => {
+    if (mapPoints.length < 2) return 2_400
+    const nearest = mapPoints
+      .map((p) => {
+        let best = Number.POSITIVE_INFINITY
+        for (const q of mapPoints) {
+          if (q.zip === p.zip) continue
+          best = Math.min(best, haversineMeters(p.lat, p.lon, q.lat, q.lon))
+        }
+        return best
+      })
+      .filter((d) => Number.isFinite(d) && d !== Number.POSITIVE_INFINITY)
+    const spacing = median(nearest) ?? mean(nearest)
+    if (spacing == null) return 2_400
+    return clamp(spacing * 0.55, 1_200, 5_200)
+  }, [mapPoints])
 
   const zipSizeLabel =
     zipSizeMetric === "avgRent"
@@ -913,10 +998,10 @@ export default function Dashboard() {
     return sentimentStressData as RelationshipPoint[]
   }, [relationshipView, scatterData, ndiStressData, oopStressData, oopSentimentData, sentimentStressData])
 
-  const relationshipDeptSeries = React.useMemo(() => {
-    if (relationshipColorBy !== "department") return null
-    return buildDepartmentSeries(relationshipPoints, scatterDeptTopN)
-  }, [relationshipColorBy, relationshipPoints, scatterDeptTopN])
+	  const relationshipDeptSeries = React.useMemo(() => {
+	    if (relationshipColorBy !== "department") return null
+	    return buildDepartmentSeries(relationshipPoints)
+	  }, [relationshipColorBy, relationshipPoints])
 
   const oopAxisMax = React.useMemo(() => {
     const max = oopStressData.reduce((acc, d) => Math.max(acc, d.oopYearly), 0)
@@ -947,38 +1032,57 @@ export default function Dashboard() {
     [oopStressData]
   )
 
-  const distribution = React.useMemo(() => {
-    if (distributionMetric === "stress") {
-      return {
-        title: "Stress distribution",
-        description: "Counts by 1–10 self-reported stress score (higher = worse).",
-        bins: stressHistogram,
-        coverage: stressCoverage
-      }
-    }
-    if (distributionMetric === "ndi") {
-      return {
-        title: "NDI distribution",
-        description: "Monthly net disposable income (Salary/12 − Rent − Utilities − Expenses).",
-        bins: ndiHistogram,
-        coverage: ndiCoverage
-      }
-    }
-    return {
-      title: "Rent burden distribution",
-      description: "Rent burden % bins (HUD “burdened” >30%, “severely” >50%).",
-      bins: rentBurdenHistogram,
-      coverage: rentBurdenCoverage
-    }
-  }, [
-    distributionMetric,
-    stressHistogram,
-    rentBurdenHistogram,
-    ndiHistogram,
-    stressCoverage,
-    rentBurdenCoverage,
-    ndiCoverage
-  ])
+	  const distribution = React.useMemo(() => {
+	    if (distributionMetric === "stress") {
+	      return {
+	        title: "Stress Distribution",
+	        description: "Counts by 1–10 self-reported stress score (higher = worse).",
+	        bins: stressHistogram,
+	        coverage: stressCoverage
+	      }
+	    }
+	    if (distributionMetric === "ndi") {
+	      return {
+	        title: "NDI Distribution",
+	        description: "Monthly net disposable income (Salary/12 − Rent − Utilities − Expenses).",
+	        bins: ndiHistogram,
+	        coverage: ndiCoverage
+	      }
+	    }
+	    return {
+	      title: "Rent Burden Distribution",
+	      description: "Rent burden % bins (HUD “burdened” >30%, “severely” >50%).",
+	      bins: rentBurdenHistogram,
+	      coverage: rentBurdenCoverage
+	    }
+	  }, [
+	    distributionMetric,
+	    stressHistogram,
+	    rentBurdenHistogram,
+	    ndiHistogram,
+	    stressCoverage,
+	    rentBurdenCoverage,
+	    ndiCoverage
+	  ])
+
+	  const distributionCountMax = React.useMemo(() => {
+	    const max = distribution.bins.reduce((acc, b) => Math.max(acc, b.count ?? 0), 0)
+	    if (!Number.isFinite(max) || max <= 0) return 0
+	    return max
+	  }, [distribution.bins])
+
+	  const rentBurdenDistributionAxisMax = React.useMemo(() => {
+	    if (distributionMetric !== "rentBurden") return null
+	    return Math.max(10, Math.ceil(distributionCountMax / 10) * 10)
+	  }, [distributionMetric, distributionCountMax])
+
+	  const rentBurdenDistributionTicks = React.useMemo(() => {
+	    if (distributionMetric !== "rentBurden") return null
+	    const max = rentBurdenDistributionAxisMax ?? 10
+	    const ticks: number[] = []
+	    for (let t = 0; t <= max; t += 10) ticks.push(t)
+	    return ticks
+	  }, [distributionMetric, rentBurdenDistributionAxisMax])
 
   const localCount = React.useMemo(() => (rows ?? []).filter((r) => r.id.startsWith("local-")).length, [rows])
 
@@ -1122,24 +1226,23 @@ export default function Dashboard() {
       return a.coverageRent
     }
 
-    const rows = agg
-      .map((a) => ({
-        key: a.key,
-        count: a.count,
-        coverage: toCoverage(a),
-        value: toValue(a)
-      }))
-      .filter((a) => a.count >= 2)
+	    const rows = agg
+	      .map((a) => ({
+	        key: a.key,
+	        count: a.count,
+	        coverage: toCoverage(a),
+	        value: toValue(a)
+	      }))
+	      .filter((a) => a.count >= 2)
       .sort((a, b) => {
         if (multiBreakdownSort === "n") return (b.count ?? 0) - (a.count ?? 0)
         if (multiBreakdownSort === "coverage") return (b.coverage ?? 0) - (a.coverage ?? 0)
         if (multiBreakdownSort === "alpha") return a.key.localeCompare(b.key)
         return (b.value ?? Number.NEGATIVE_INFINITY) - (a.value ?? Number.NEGATIVE_INFINITY)
       })
-
-    const topN = multiBreakdownTopN === 999 ? rows.length : multiBreakdownTopN
-    return rows.slice(0, Math.max(1, topN))
-  }, [filtered, multiBreakdownField, multiBreakdownMetric, multiBreakdownSort, multiBreakdownTopN])
+	
+	    return rows
+	  }, [filtered, multiBreakdownField, multiBreakdownMetric, multiBreakdownSort])
 
   const ndiTone =
     avgNdi == null ? "text-muted-foreground" : avgNdi < 0 ? "text-red-400" : avgNdi > 500 ? "text-emerald-400" : "text-foreground"
@@ -1297,91 +1400,17 @@ export default function Dashboard() {
               </Badge>
             ) : null}
           </div>
-          <section
-            className={cn(
-              "grid w-full grid-cols-1 items-stretch gap-4",
-              filtersOpen ? "lg:grid-cols-[320px_1fr_460px]" : "lg:grid-cols-[64px_1fr_460px]"
-            )}
-          >
-            <aside className="order-2 lg:order-1 lg:sticky lg:top-5 lg:h-[calc(100vh-2.5rem)] lg:overflow-auto">
-              <Card className="animate-in fade-in-0">
-                <CardHeader className={cn("flex-row items-start justify-between space-y-0", !filtersOpen && "p-3")}>
-                  {filtersOpen ? (
-                    <div className="space-y-1">
-                      <CardTitle>Filters</CardTitle>
-                      <CardDescription>
-                        Adjust the left controls to update the map + the filtered summaries on the right.
-                      </CardDescription>
-                    </div>
-                  ) : (
-                    <div className="h-6" />
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setFiltersOpen((v) => !v)}
-                    aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
-                    title={filtersOpen ? "Collapse filters" : "Expand filters"}
-                  >
-                    {filtersOpen ? <ChevronLeft /> : <ChevronRight />}
-                  </Button>
-                </CardHeader>
-
-                {filtersOpen && (
-                  <CardContent className="grid grid-cols-1 gap-4">
-                    <MultiSelect
-                      label="Department"
-                      options={departments}
-                      value={departmentFilter}
-                      onChange={setDepartmentFilter}
-                    />
-
-                    <div className="flex w-full flex-col gap-2">
-                      <div className="text-xs font-medium text-muted-foreground">Residency</div>
-                      <Select value={residencyFilter} onValueChange={(v) => setResidencyFilter(v as ResidencyFilter)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="All">All</SelectItem>
-                          <SelectItem value="In-state">In-state</SelectItem>
-                          <SelectItem value="Out-of-state">Out-of-state</SelectItem>
-                          <SelectItem value="International">International</SelectItem>
-                          <SelectItem value="Unknown">Unknown</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="flex w-full flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-medium text-muted-foreground">Stress range</div>
-                        <div className="text-xs text-muted-foreground">
-                          {stressRange[0]}–{stressRange[1]}
-                        </div>
-                      </div>
-                      <Slider
-                        value={stressRange}
-                        min={1}
-                        max={10}
-                        step={1}
-                        onValueChange={(v) => setStressRange([v[0] ?? 1, v[1] ?? 10])}
-                      />
-                      <div className="text-xs text-muted-foreground">
-                        Filters by self-reported financial stress (1=low, 10=high). When narrowed, responses with
-                        missing stress are excluded.
-                      </div>
-                    </div>
-                  </CardContent>
-                )}
-              </Card>
-            </aside>
-
-            <main className="order-1 space-y-4 lg:order-2">
+	          <section
+	            className={cn(
+	              "grid w-full grid-cols-1 items-stretch gap-4",
+	              "lg:grid-cols-[minmax(0,1fr)_minmax(760px,980px)] lg:h-[calc(100vh-240px)] lg:overflow-hidden"
+	            )}
+	          >
+	            <main className="order-1 lg:h-full">
               <Card className="h-full flex flex-col animate-in fade-in-0">
                 <CardHeader className="flex-row items-start justify-between space-y-0">
                   <div className="space-y-1">
-                    <CardTitle>Zip-level map</CardTitle>
+	                    <CardTitle>Zip-Level Map</CardTitle>
                     <CardDescription>
                       Filtered view. Size = {zipSizeLabel}; color = {zipColorLabel}. Mapped {zipMappedCount}/{zipUniqueCount} ZIPs
                       ({zipRowsCount} rows with ZIP).
@@ -1415,13 +1444,84 @@ export default function Dashboard() {
                       <Badge className="bg-muted/30">{filtered.length} responses</Badge>
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent className="flex-1 pt-0">
-                  <div className="relative h-full min-h-[440px] overflow-hidden rounded-xl border border-border/60">
-                    <div className="pointer-events-none absolute right-3 top-3 z-[400] w-[240px] rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
-                      <div className="font-medium">Legend</div>
-                      <div className="mt-2 space-y-2">
-                        <div>
+	                </CardHeader>
+	                <CardContent className="flex-1 pt-0">
+	                  <div className="relative h-full min-h-[440px] overflow-hidden rounded-xl border border-border/60">
+		                    <div className="absolute left-3 top-3 z-[900] w-[300px] max-w-[calc(100%-1.5rem)]">
+		                      <div className="rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
+	                        <div className="flex items-start justify-between gap-2">
+	                          <div className="flex items-center gap-2 font-medium">
+	                            <SlidersHorizontal className="h-3.5 w-3.5 opacity-80" />
+	                            Filters
+	                          </div>
+	                          <Button
+	                            type="button"
+	                            variant="ghost"
+	                            size="icon"
+	                            className="h-7 w-7"
+	                            onClick={() => setFiltersOpen((v) => !v)}
+	                            aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
+	                            title={filtersOpen ? "Collapse filters" : "Expand filters"}
+	                          >
+	                            <ChevronDown className={cn("h-4 w-4 transition-transform", filtersOpen ? "rotate-180" : "")} />
+	                          </Button>
+	                        </div>
+
+	                        {filtersOpen ? (
+	                          <div className="mt-3 grid gap-3">
+	                            <MultiSelect
+	                              label="Department"
+	                              options={departments}
+	                              value={departmentFilter}
+	                              onChange={setDepartmentFilter}
+	                            />
+
+	                            <div className="flex w-full flex-col gap-2">
+	                              <div className="text-xs font-medium text-muted-foreground">Residency</div>
+	                              <Select value={residencyFilter} onValueChange={(v) => setResidencyFilter(v as ResidencyFilter)}>
+	                                <SelectTrigger className="h-9">
+	                                  <SelectValue placeholder="All" />
+	                                </SelectTrigger>
+	                                <SelectContent>
+	                                  <SelectItem value="All">All</SelectItem>
+	                                  <SelectItem value="In-state">In-state</SelectItem>
+	                                  <SelectItem value="Out-of-state">Out-of-state</SelectItem>
+	                                  <SelectItem value="International">International</SelectItem>
+	                                  <SelectItem value="Unknown">Unknown</SelectItem>
+	                                </SelectContent>
+	                              </Select>
+	                            </div>
+
+	                            <div className="flex w-full flex-col gap-2">
+	                              <div className="flex items-center justify-between">
+	                                <div className="text-xs font-medium text-muted-foreground">Stress range</div>
+	                                <div className="text-xs text-muted-foreground">
+	                                  {stressRange[0]}–{stressRange[1]}
+	                                </div>
+	                              </div>
+	                              <Slider
+	                                value={stressRange}
+	                                min={1}
+	                                max={10}
+	                                step={1}
+	                                onValueChange={(v) => setStressRange([v[0] ?? 1, v[1] ?? 10])}
+	                              />
+	                            </div>
+	                          </div>
+	                        ) : (
+	                          <div className="mt-2 text-xs text-muted-foreground">
+	                            {departmentFilter.length ? `Departments: ${departmentFilter.length}` : "Departments: All"} ·{" "}
+	                            {residencyFilter === "All" ? "Residency: All" : `Residency: ${residencyFilter}`} ·{" "}
+	                            {isFullStressRange ? "Stress: 1–10" : `Stress: ${stressRange[0]}–${stressRange[1]}`}
+	                          </div>
+	                        )}
+	                      </div>
+	                    </div>
+
+	                    <div className="pointer-events-none absolute right-3 top-3 z-[400] w-[240px] rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
+	                      <div className="font-medium">Legend</div>
+	                      <div className="mt-2 space-y-2">
+	                        <div>
                           <div className="text-muted-foreground">Size: {zipSizeLabel}</div>
                           <div className="mt-1 flex items-center justify-between">
                             <span>
@@ -1494,15 +1594,17 @@ export default function Dashboard() {
                         </div>
                       </div>
                     </div>
-                    <MapContainer center={[40.7608, -111.891]} zoom={12} className="h-full w-full">
-                      <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      />
-                      {mapPoints.map((p) => {
-                        const sizeValue =
-                          zipSizeMetric === "avgRent"
-                            ? p.avgRent
+	                    <MapContainer center={[40.7608, -111.891]} zoom={12} zoomControl={false} className="h-full w-full">
+	                      <TileLayer
+	                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+	                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+	                      />
+	                      <ZoomControl position="topright" />
+	                      <FitBounds bounds={mapBounds} />
+	                      {mapPoints.map((p) => {
+	                        const sizeValue =
+	                          zipSizeMetric === "avgRent"
+	                            ? p.avgRent
                             : zipSizeMetric === "avgRentBurdenPct"
                               ? p.avgRentBurdenPct
                               : zipSizeMetric === "avgHealthcareOutOfPocketYearly"
@@ -1518,13 +1620,15 @@ export default function Dashboard() {
                                 : zipColorMetric === "avgHealthcarePlanSentiment"
                                   ? p.avgHealthcarePlanSentiment
                                   : p.avgNdi
-
-                        const radius = (() => {
-                          if (sizeValue == null || !mapSizeExtent) return 6
-                          const denom = mapSizeExtent.max - mapSizeExtent.min
-                          const t = denom === 0 ? 0.5 : (sizeValue - mapSizeExtent.min) / denom
-                          return clamp(6 + clamp(t, 0, 1) * 16, 6, 22)
-                        })()
+	
+	                        const radiusM = (() => {
+	                          const base = mapBaseRadiusM
+	                          if (sizeValue == null || !mapSizeExtent) return clamp(base, 900, 8_000)
+	                          const denom = mapSizeExtent.max - mapSizeExtent.min
+	                          const t = denom === 0 ? 0.5 : (sizeValue - mapSizeExtent.min) / denom
+	                          const mult = 0.75 + clamp(t, 0, 1) * 0.85
+	                          return clamp(base * mult, 900, 8_000)
+	                        })()
 
                         const hue = (() => {
                           if (colorValue == null) return 200
@@ -1548,17 +1652,17 @@ export default function Dashboard() {
                           return t * 120
                         })()
 
-                        const color = `hsl(${hue} 85% 55%)`
-                        return (
-                          <CircleMarker
-                            key={p.zip}
-                            center={[p.lat, p.lon]}
-                            radius={radius}
-                            pathOptions={{ color, fillColor: color, fillOpacity: 0.55 }}
-                          >
-                            <LeafletTooltip direction="top">
-                              <div className="text-xs">
-                                <div className="font-medium">ZIP {p.zip}</div>
+	                        const color = `hsl(${hue} 85% 55%)`
+	                        return (
+	                          <Circle
+	                            key={p.zip}
+	                            center={[p.lat, p.lon]}
+	                            radius={radiusM}
+	                            pathOptions={{ color, fillColor: color, fillOpacity: 0.28, opacity: 0.9, weight: 1 }}
+	                          >
+	                            <LeafletTooltip direction="top">
+	                              <div className="text-xs">
+	                                <div className="font-medium">ZIP {p.zip}</div>
                                 <div>n={p.count}</div>
                                 <div>Avg rent: {p.avgRent == null ? "—" : formatCurrency(p.avgRent)}</div>
                                 <div>Avg rent burden: {p.avgRentBurdenPct == null ? "—" : formatPct(p.avgRentBurdenPct)}</div>
@@ -1571,33 +1675,34 @@ export default function Dashboard() {
                                   Insurance sentiment:{" "}
                                   {p.avgHealthcarePlanSentiment == null ? "—" : p.avgHealthcarePlanSentiment.toFixed(1)}
                                 </div>
-                                <div>Avg stress: {p.avgStress == null ? "—" : p.avgStress.toFixed(1)}</div>
-                              </div>
-                            </LeafletTooltip>
-                          </CircleMarker>
-                        )
-                      })}
-                    </MapContainer>
+	                                <div>Avg stress: {p.avgStress == null ? "—" : p.avgStress.toFixed(1)}</div>
+	                              </div>
+	                            </LeafletTooltip>
+	                          </Circle>
+	                        )
+	                      })}
+	                    </MapContainer>
                   </div>
                 </CardContent>
               </Card>
             </main>
 
-            <aside className="order-3 lg:sticky lg:top-5 lg:h-full">
-              <div className="space-y-4">
-                <Card className="animate-in fade-in-0">
-                  <CardHeader>
-                    <CardTitle>Filtered summaries</CardTitle>
-                    <CardDescription>
-                      Updates with the filters. Charts show distribution and relationships in the filtered slice.
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
+	            <aside className="order-2 lg:h-full lg:overflow-auto">
+	              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:content-start">
+	                <div className="space-y-4">
+		                <Card className="animate-in fade-in-0">
+		                  <CardHeader>
+		                    <CardTitle>Filtered Summaries</CardTitle>
+	                    <CardDescription>
+	                      Updates with the filters. Charts show distribution and relationships in the filtered slice.
+	                    </CardDescription>
+		                  </CardHeader>
+		                </Card>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Card className="animate-in fade-in-0">
-                    <CardHeader className="flex-row items-center justify-between space-y-0">
-                      <CardTitle className="flex items-center gap-2">
+	                <div className="space-y-4">
+	                  <Card className="animate-in fade-in-0">
+	                    <CardHeader className="flex-row items-center justify-between space-y-0">
+	                      <CardTitle className="flex items-center gap-2">
                         <BadgeDollarSign className="h-4 w-4 opacity-80" />
                         Avg Monthly NDI
                       </CardTitle>
@@ -1610,10 +1715,10 @@ export default function Dashboard() {
                       <div className="mt-2 text-xs text-muted-foreground">
                         NDI = (Salary / 12) − (Rent + Utilities + Expenses)
                       </div>
-                    </CardContent>
-                  </Card>
+	                    </CardContent>
+	                  </Card>
 
-                  <Card className="animate-in fade-in-0">
+	                  <Card className="animate-in fade-in-0">
                     <CardHeader className="flex-row items-center justify-between space-y-0">
                       <CardTitle className="flex items-center gap-2">
                         <Percent className="h-4 w-4 opacity-80" />
@@ -1627,13 +1732,13 @@ export default function Dashboard() {
                       <div className="mt-2 text-xs text-muted-foreground">
                         Rent burden = (Rent × 12) / Salary. HUD “burdened” is {">"}30%.
                       </div>
-                    </CardContent>
-                  </Card>
+	                    </CardContent>
+	                  </Card>
 
-                  <Card className="animate-in fade-in-0 sm:col-span-2">
-                    <CardHeader className="flex-row items-center justify-between space-y-0">
-                      <CardTitle className="flex items-center gap-2">
-                        <Brain className="h-4 w-4 opacity-80" />
+	                  <Card className="animate-in fade-in-0">
+	                    <CardHeader className="flex-row items-center justify-between space-y-0">
+	                      <CardTitle className="flex items-center gap-2">
+	                        <Brain className="h-4 w-4 opacity-80" />
                         Avg Stress
                       </CardTitle>
                       <div className="flex items-baseline gap-1">
@@ -1655,15 +1760,18 @@ export default function Dashboard() {
                           Pearson r (rent burden vs stress): {corr == null ? "—" : corr.toFixed(2)}
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                </div>
+	                    </CardContent>
+	                  </Card>
+	                </div>
+	                </div>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader>
-                    <CardTitle>Advocacy KPIs</CardTitle>
-                    <CardDescription>Shareable “how many are above the line” metrics in the filtered slice.</CardDescription>
-                  </CardHeader>
+	                <div className="space-y-4">
+
+		                <Card className="animate-in fade-in-0">
+		                  <CardHeader>
+		                    <CardTitle>Advocacy KPIs</CardTitle>
+	                    <CardDescription>Shareable “how many are above the line” metrics in the filtered slice.</CardDescription>
+	                  </CardHeader>
                   <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                     <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                       <div className="text-xs text-muted-foreground">Rent-burdened ({">"}30%)</div>
@@ -1687,16 +1795,54 @@ export default function Dashboard() {
                       <div className="mt-1 text-xl font-semibold">{pctHighStress == null ? "—" : formatPct(pctHighStress)}</div>
                       <div className="mt-1 text-xs text-muted-foreground">n={stressCoverage}</div>
                     </div>
-                  </CardContent>
-                </Card>
+		                  </CardContent>
+		                </Card>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader>
-                    <CardTitle>Healthcare costs</CardTitle>
-                    <CardDescription>
-                      Out-of-pocket summary + insurance sentiment distribution (filtered slice). Use “Relationships” for scatter views.
-                    </CardDescription>
-                  </CardHeader>
+		                <Card className="animate-in fade-in-0">
+		                  <CardHeader>
+		                    <CardTitle>Raise Pipeline</CardTitle>
+		                    <CardDescription>How often students discuss salary, ask, and receive raises (filtered slice).</CardDescription>
+		                  </CardHeader>
+		                  <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Discuss salary with peers</div>
+	                      <div className="mt-1 text-xl font-semibold">
+	                        {pctDiscussSalary == null ? "—" : formatPct(pctDiscussSalary)}
+	                      </div>
+	                      <div className="mt-1 text-xs text-muted-foreground">n={raiseDiscussCoverage}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Asked for a raise</div>
+	                      <div className="mt-1 text-xl font-semibold">{pctAskedRaise == null ? "—" : formatPct(pctAskedRaise)}</div>
+	                      <div className="mt-1 text-xs text-muted-foreground">n={raiseAskCoverage}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Received a raise</div>
+	                      <div className="mt-1 text-xl font-semibold">
+	                        {pctReceivedRaise == null ? "—" : formatPct(pctReceivedRaise)}
+	                      </div>
+	                      <div className="mt-1 text-xs text-muted-foreground">n={raiseReceiveCoverage}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Success rate among askers</div>
+	                      <div className="mt-1 text-xl font-semibold">
+	                        {raiseSuccessRateAmongAskers == null ? "—" : formatPct(raiseSuccessRateAmongAskers)}
+	                      </div>
+	                      <div className="mt-1 text-xs text-muted-foreground">
+	                        Based on rows where <span className="text-foreground/80">asked</span> = Yes
+	                      </div>
+	                    </div>
+		                  </CardContent>
+		                </Card>
+		                </div>
+		                
+		                <Card className="animate-in fade-in-0 lg:col-span-2">
+		                  <CardHeader>
+		                    <CardTitle>Healthcare Costs</CardTitle>
+		                    <CardDescription>
+		                      Out-of-pocket summary + insurance sentiment distribution (filtered slice). Use “Relationships” for scatter views.
+	                    </CardDescription>
+	                  </CardHeader>
                   <CardContent className="grid grid-cols-1 gap-4 pt-0">
                     <div className="grid grid-cols-1 gap-3 pt-4 text-sm sm:grid-cols-3">
                       <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
@@ -1721,16 +1867,16 @@ export default function Dashboard() {
                     </div>
 
                     <div className="rounded-xl border border-border/60 bg-muted/10 p-3">
-                      <div className="mb-2">
-                        <div className="text-sm font-medium">Insurance sentiment distribution</div>
-                        <div className="text-xs text-muted-foreground">1 = worst, 5 = best (n={sentimentCoverage})</div>
-                      </div>
+	                      <div className="mb-2">
+	                        <div className="text-sm font-medium">Insurance Sentiment Distribution</div>
+	                        <div className="text-xs text-muted-foreground">1 = worst, 5 = best (n={sentimentCoverage})</div>
+	                      </div>
                       <div className="h-[220px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={insuranceSentimentHistogram} margin={{ top: 10, right: 10, bottom: 25, left: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                            <XAxis dataKey="label" tickMargin={6} />
-                            <YAxis allowDecimals={false} width={34} />
+	                            <XAxis dataKey="label" tickMargin={6} />
+	                            <YAxis allowDecimals={false} width={34} />
                             <Tooltip wrapperStyle={{ outline: "none" }} content={<DistributionTooltip metric="insuranceSentiment" />} />
                             <Bar dataKey="count" radius={[10, 10, 0, 0]}>
                               {insuranceSentimentHistogram.map((b, i) => {
@@ -1753,10 +1899,10 @@ export default function Dashboard() {
 	                <Card className="animate-in fade-in-0">
 	                  <CardHeader className="flex-row items-start justify-between space-y-0">
 	                    <div className="space-y-1">
-	                      <CardTitle>Multi-select breakdown</CardTitle>
-	                      <CardDescription>
-	                        Groups overlap (a respondent can appear in multiple bars). Bars with n&lt;2 are hidden.
-	                      </CardDescription>
+		                      <CardTitle>Multi-Select Breakdown</CardTitle>
+		                      <CardDescription>
+		                        Groups overlap (a respondent can appear in multiple bars). Bars with n&lt;2 are hidden.
+		                      </CardDescription>
 	                    </div>
 	                    <div className="flex flex-wrap items-center justify-end gap-2">
 	                      <Select
@@ -1766,75 +1912,62 @@ export default function Dashboard() {
 	                        <SelectTrigger className="h-8 w-[170px]">
 	                          <SelectValue placeholder="Field" />
 	                        </SelectTrigger>
-	                        <SelectContent>
-	                          <SelectItem value="fundingSources">Field: Funding</SelectItem>
-	                          <SelectItem value="insuranceTypes">Field: Insurance</SelectItem>
-	                        </SelectContent>
-	                      </Select>
+		                        <SelectContent>
+		                          <SelectItem value="fundingSources">Funding</SelectItem>
+		                          <SelectItem value="insuranceTypes">Insurance</SelectItem>
+		                        </SelectContent>
+		                      </Select>
 	                      <Select
 	                        value={multiBreakdownMetric}
 	                        onValueChange={(v) => setMultiBreakdownMetric(v as typeof multiBreakdownMetric)}
 	                      >
-	                        <SelectTrigger className="h-8 w-[170px]">
-	                          <SelectValue placeholder="Metric" />
-	                        </SelectTrigger>
-	                        <SelectContent>
-	                          <SelectItem value="count">Metric: Count</SelectItem>
-	                          <SelectItem value="rentBurden">Metric: Rent burden</SelectItem>
-	                          <SelectItem value="ndi">Metric: NDI</SelectItem>
-	                          <SelectItem value="stress">Metric: Stress</SelectItem>
-	                          <SelectItem value="rent">Metric: Rent</SelectItem>
-	                          <SelectItem value="oopYearly">Metric: Yearly OOP</SelectItem>
-	                          <SelectItem value="insuranceSentiment">Metric: Insurance sentiment</SelectItem>
-	                        </SelectContent>
-	                      </Select>
-	                      <Select
-	                        value={multiBreakdownSort}
-	                        onValueChange={(v) => setMultiBreakdownSort(v as typeof multiBreakdownSort)}
-	                      >
-	                        <SelectTrigger className="h-8 w-[145px]">
-	                          <SelectValue placeholder="Sort" />
-	                        </SelectTrigger>
-	                        <SelectContent>
-	                          <SelectItem value="value">Sort: Value</SelectItem>
-	                          <SelectItem value="n">Sort: n</SelectItem>
-	                          <SelectItem value="coverage">Sort: Coverage</SelectItem>
-	                          <SelectItem value="alpha">Sort: A–Z</SelectItem>
-	                        </SelectContent>
-	                      </Select>
-	                      <Select
-	                        value={String(multiBreakdownTopN)}
-	                        onValueChange={(v) => setMultiBreakdownTopN(Number(v) as typeof multiBreakdownTopN)}
-	                      >
-	                        <SelectTrigger className="h-8 w-[110px]">
-	                          <SelectValue placeholder="Top N" />
-	                        </SelectTrigger>
-	                        <SelectContent>
-	                          <SelectItem value="8">Top 8</SelectItem>
-	                          <SelectItem value="12">Top 12</SelectItem>
-	                          <SelectItem value="20">Top 20</SelectItem>
-	                          <SelectItem value="999">All</SelectItem>
-	                        </SelectContent>
-	                      </Select>
-	                    </div>
-	                  </CardHeader>
-	                  <CardContent className="h-[260px] pt-0">
-	                    {!multiAgg.length ? (
-	                      <div className="pt-6 text-sm text-muted-foreground">
-	                        No multi-select groups with enough data in the current filters.
-	                      </div>
-	                    ) : (
-	                      <ResponsiveContainer width="100%" height="100%">
-	                        <BarChart data={multiAgg} margin={{ top: 10, right: 10, bottom: 70, left: 10 }}>
-	                          <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-	                          <XAxis
-	                            dataKey="key"
-	                            interval={0}
-	                            angle={-35}
-	                            textAnchor="end"
-	                            height={80}
-	                            tick={{ fontSize: 11 }}
-	                          />
+		                        <SelectTrigger className="h-8 w-[170px]">
+		                          <SelectValue placeholder="Metric" />
+		                        </SelectTrigger>
+		                        <SelectContent>
+		                          <SelectItem value="count">Count</SelectItem>
+		                          <SelectItem value="rentBurden">Rent Burden</SelectItem>
+		                          <SelectItem value="ndi">NDI</SelectItem>
+		                          <SelectItem value="stress">Stress</SelectItem>
+		                          <SelectItem value="rent">Rent</SelectItem>
+		                          <SelectItem value="oopYearly">Yearly OOP</SelectItem>
+		                          <SelectItem value="insuranceSentiment">Insurance Sentiment</SelectItem>
+		                        </SelectContent>
+		                      </Select>
+		                      <Select
+		                        value={multiBreakdownSort}
+		                        onValueChange={(v) => setMultiBreakdownSort(v as typeof multiBreakdownSort)}
+		                      >
+		                      <SelectTrigger className="h-8 w-[145px]">
+		                        <SelectValue placeholder="Sort" />
+		                      </SelectTrigger>
+		                      <SelectContent>
+		                        <SelectItem value="value">Value</SelectItem>
+		                          <SelectItem value="n">n</SelectItem>
+		                        <SelectItem value="coverage">Coverage</SelectItem>
+		                        <SelectItem value="alpha">A–Z</SelectItem>
+			                      </SelectContent>
+			                    </Select>
+		                    </div>
+		                  </CardHeader>
+		                  <CardContent className="h-[240px] pt-0">
+		                    {!multiAgg.length ? (
+		                      <div className="pt-6 text-sm text-muted-foreground">
+		                        No multi-select groups with enough data in the current filters.
+		                      </div>
+		                    ) : (
+		                      <ResponsiveContainer width="100%" height="100%">
+		                        <BarChart data={multiAgg} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
+		                          <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+		                          <XAxis
+		                            dataKey="key"
+		                            interval={0}
+		                            angle={-30}
+		                            textAnchor="end"
+		                            height={70}
+		                            tickFormatter={(v) => formatCategoryLabel(String(v))}
+		                            tick={{ fontSize: 11 }}
+		                          />
 	                          <YAxis
 	                            allowDecimals={multiBreakdownMetric === "insuranceSentiment"}
 	                            tickFormatter={(v) => {
@@ -1869,7 +2002,7 @@ export default function Dashboard() {
 	                              return (
 	                                <div className="rounded-xl border border-border/60 bg-card/95 p-3 text-sm text-card-foreground shadow-md backdrop-blur">
 	                                  <div className="flex items-center justify-between gap-4">
-	                                    <div className="text-muted-foreground">{p.key ?? "—"}</div>
+		                                    <div className="text-muted-foreground">{formatCategoryLabel(p.key ?? "—")}</div>
 	                                    <div className="font-medium">{valueText}</div>
 	                                  </div>
 	                                  <div className="mt-1 text-xs text-muted-foreground">
@@ -1927,68 +2060,31 @@ export default function Dashboard() {
 	                  </CardContent>
 	                </Card>
 
-	                <Card className="animate-in fade-in-0">
-	                  <CardHeader>
-	                    <CardTitle>Raise pipeline</CardTitle>
-	                    <CardDescription>How often students discuss salary, ask, and receive raises (filtered slice).</CardDescription>
-	                  </CardHeader>
-	                  <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Discuss salary with peers</div>
-                      <div className="mt-1 text-xl font-semibold">
-                        {pctDiscussSalary == null ? "—" : formatPct(pctDiscussSalary)}
-                      </div>
-                      <div className="mt-1 text-xs text-muted-foreground">n={raiseDiscussCoverage}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Asked for a raise</div>
-                      <div className="mt-1 text-xl font-semibold">{pctAskedRaise == null ? "—" : formatPct(pctAskedRaise)}</div>
-                      <div className="mt-1 text-xs text-muted-foreground">n={raiseAskCoverage}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Received a raise</div>
-                      <div className="mt-1 text-xl font-semibold">
-                        {pctReceivedRaise == null ? "—" : formatPct(pctReceivedRaise)}
-                      </div>
-                      <div className="mt-1 text-xs text-muted-foreground">n={raiseReceiveCoverage}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Success rate among askers</div>
-                      <div className="mt-1 text-xl font-semibold">
-                        {raiseSuccessRateAmongAskers == null ? "—" : formatPct(raiseSuccessRateAmongAskers)}
-                      </div>
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        Based on rows where <span className="text-foreground/80">asked</span> = Yes
-                      </div>
-                    </div>
-	                  </CardContent>
-	                </Card>
-
-	                <Card className="animate-in fade-in-0">
-	                  <CardHeader className="flex-row items-start justify-between space-y-0">
-	                    <div className="space-y-1">
-	                      <CardTitle>Roommates story</CardTitle>
-	                      <CardDescription>
-	                        Fixed categories for housing setup. {roommatesStory.delta == null ? "" : `No-roommates vs 1-roommate Δ: ${
-	                          roommatesMetric === "rentBurden"
+		                <Card className="animate-in fade-in-0">
+		                  <CardHeader className="flex-row items-start justify-between space-y-0">
+		                    <div className="space-y-1">
+		                      <CardTitle>Roommates Story</CardTitle>
+		                      <CardDescription>
+		                        Fixed categories for housing setup. {roommatesStory.delta == null ? "" : `No-roommates vs 1-roommate Δ: ${
+		                          roommatesMetric === "rentBurden"
 	                            ? `${roommatesStory.delta.toFixed(1)}%`
 	                            : formatSignedCurrency(roommatesStory.delta)
 	                        }`}
 	                      </CardDescription>
 	                    </div>
-	                    <Select
-	                      value={roommatesMetric}
-	                      onValueChange={(v) => setRoommatesMetric(v as typeof roommatesMetric)}
-	                    >
-	                      <SelectTrigger className="h-8 w-[170px]">
-	                        <SelectValue placeholder="Metric" />
-	                      </SelectTrigger>
-	                      <SelectContent>
-	                        <SelectItem value="rentBurden">Metric: Rent burden</SelectItem>
-	                        <SelectItem value="rent">Metric: Rent</SelectItem>
-	                        <SelectItem value="ndi">Metric: NDI</SelectItem>
-	                      </SelectContent>
-	                    </Select>
+		                    <Select
+		                      value={roommatesMetric}
+		                      onValueChange={(v) => setRoommatesMetric(v as typeof roommatesMetric)}
+		                    >
+		                      <SelectTrigger className="h-8 w-[170px] whitespace-nowrap">
+		                        <SelectValue placeholder="Metric" />
+		                      </SelectTrigger>
+		                      <SelectContent>
+		                        <SelectItem value="rentBurden">Rent Burden</SelectItem>
+		                        <SelectItem value="rent">Rent</SelectItem>
+		                        <SelectItem value="ndi">NDI</SelectItem>
+		                      </SelectContent>
+		                    </Select>
 	                  </CardHeader>
 	                  <CardContent className="h-[240px] pt-0">
 	                    {!roommatesStory.rows.length ? (
@@ -2044,38 +2140,38 @@ export default function Dashboard() {
 	                  </CardContent>
 	                </Card>
 
-	                <Card className="animate-in fade-in-0">
-	                  <CardHeader className="flex-row items-start justify-between space-y-0">
-	                    <div className="space-y-1">
-	                      <CardTitle>Group comparison</CardTitle>
-	                      <CardDescription>Compare averages across categories (small n is expected).</CardDescription>
-                    </div>
+		                <Card className="animate-in fade-in-0">
+		                  <CardHeader className="flex-row items-start justify-between space-y-0">
+		                    <div className="space-y-1">
+		                      <CardTitle>Group Comparison</CardTitle>
+		                      <CardDescription>Compare averages across categories (small n is expected).</CardDescription>
+	                    </div>
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Select value={groupByField} onValueChange={(v) => setGroupByField(v as typeof groupByField)}>
-                        <SelectTrigger className="h-8 w-[170px]">
-                          <SelectValue placeholder="Group by" />
-                        </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="roommates">Group: Roommates</SelectItem>
-                        <SelectItem value="residency">Group: Residency</SelectItem>
-                        <SelectItem value="dependents">Group: Dependents</SelectItem>
-                        <SelectItem value="externalSupport">Group: External support</SelectItem>
-                        <SelectItem value="parkingPermit">Group: Parking</SelectItem>
-                      </SelectContent>
-                    </Select>
-                      <Select value={groupMetric} onValueChange={(v) => setGroupMetric(v as typeof groupMetric)}>
-                        <SelectTrigger className="h-8 w-[170px]">
-                          <SelectValue placeholder="Metric" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="rentBurden">Metric: Rent burden</SelectItem>
-                          <SelectItem value="ndi">Metric: NDI</SelectItem>
-                          <SelectItem value="stress">Metric: Stress</SelectItem>
-                          <SelectItem value="rent">Metric: Rent</SelectItem>
-                          <SelectItem value="oopYearly">Metric: Yearly OOP</SelectItem>
-                          <SelectItem value="insuranceSentiment">Metric: Insurance sentiment</SelectItem>
-                        </SelectContent>
-                      </Select>
+	                      <Select value={groupByField} onValueChange={(v) => setGroupByField(v as typeof groupByField)}>
+	                        <SelectTrigger className="h-8 w-[170px] whitespace-nowrap">
+	                          <SelectValue placeholder="Group by" />
+	                        </SelectTrigger>
+	                      <SelectContent>
+	                        <SelectItem value="roommates">Roommates</SelectItem>
+	                        <SelectItem value="residency">Residency</SelectItem>
+	                        <SelectItem value="dependents">Dependents</SelectItem>
+	                        <SelectItem value="externalSupport">External Support</SelectItem>
+	                        <SelectItem value="parkingPermit">Parking</SelectItem>
+	                      </SelectContent>
+	                    </Select>
+	                      <Select value={groupMetric} onValueChange={(v) => setGroupMetric(v as typeof groupMetric)}>
+	                        <SelectTrigger className="h-8 w-[170px] whitespace-nowrap">
+	                          <SelectValue placeholder="Metric" />
+	                        </SelectTrigger>
+	                        <SelectContent>
+	                          <SelectItem value="rentBurden">Rent Burden</SelectItem>
+	                          <SelectItem value="ndi">NDI</SelectItem>
+	                          <SelectItem value="stress">Stress</SelectItem>
+	                          <SelectItem value="rent">Rent</SelectItem>
+	                          <SelectItem value="oopYearly">Yearly OOP</SelectItem>
+	                          <SelectItem value="insuranceSentiment">Insurance Sentiment</SelectItem>
+	                        </SelectContent>
+	                      </Select>
                     </div>
                   </CardHeader>
                   <CardContent className="h-[240px] pt-0">
@@ -2152,10 +2248,10 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader className="flex-row items-start justify-between space-y-0">
-                    <div className="space-y-1">
-                      <CardTitle>{distribution.title}</CardTitle>
+	                <Card className="animate-in fade-in-0 lg:col-span-2">
+	                  <CardHeader className="flex-row items-start justify-between space-y-0">
+	                    <div className="space-y-1">
+	                      <CardTitle>{distribution.title}</CardTitle>
                       <CardDescription>
                         {distribution.description} {distribution.coverage ? `(n=${distribution.coverage})` : ""}
                       </CardDescription>
@@ -2167,26 +2263,32 @@ export default function Dashboard() {
                       <SelectTrigger className="h-8 w-[180px]">
                         <SelectValue placeholder="Distribution" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="rentBurden">Rent burden</SelectItem>
-                        <SelectItem value="stress">Stress</SelectItem>
-                        <SelectItem value="ndi">NDI</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </CardHeader>
-                  <CardContent className="h-[220px] pt-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={distribution.bins} margin={{ top: 10, right: 10, bottom: 45, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                        <XAxis
-                          dataKey="label"
-                          interval={0}
-                          angle={-35}
-                          textAnchor="end"
-                          height={55}
-                          tick={{ fontSize: 11 }}
-                        />
-                        <YAxis allowDecimals={false} width={34} />
+	                      <SelectContent>
+	                        <SelectItem value="rentBurden">Rent Burden</SelectItem>
+	                        <SelectItem value="stress">Stress</SelectItem>
+	                        <SelectItem value="ndi">NDI</SelectItem>
+	                      </SelectContent>
+	                    </Select>
+	                  </CardHeader>
+	                  <CardContent className="h-[240px] pt-0">
+	                    <ResponsiveContainer width="100%" height="100%">
+	                      <BarChart data={distribution.bins} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
+	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+	                        <XAxis
+	                          dataKey="label"
+	                          interval={0}
+	                          angle={-30}
+	                          textAnchor="end"
+	                          height={70}
+	                          tick={{ fontSize: 11 }}
+	                        />
+	                        <YAxis
+	                          allowDecimals={false}
+	                          width={34}
+	                          domain={distributionMetric === "rentBurden" ? [0, rentBurdenDistributionAxisMax ?? 10] : undefined}
+	                          ticks={distributionMetric === "rentBurden" ? rentBurdenDistributionTicks ?? undefined : undefined}
+	                          interval={distributionMetric === "rentBurden" ? 0 : undefined}
+	                        />
                         <Tooltip
                           wrapperStyle={{ outline: "none" }}
                           content={<DistributionTooltip metric={distributionMetric} />}
@@ -2219,10 +2321,10 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader className="flex-row items-start justify-between space-y-0">
-                    <div className="space-y-1">
-                      <CardTitle>Relationships</CardTitle>
+	                <Card className="animate-in fade-in-0 lg:col-span-2">
+	                  <CardHeader className="flex-row items-start justify-between space-y-0">
+	                    <div className="space-y-1">
+	                      <CardTitle>Relationships</CardTitle>
                       <CardDescription>
                         {relationshipView === "rentBurdenStress"
                           ? `x = rent burden %, y = stress (1–10). r=${corr == null ? "—" : corr.toFixed(2)} (n=${scatterData.length})`
@@ -2253,25 +2355,12 @@ export default function Dashboard() {
                           <SelectValue placeholder="Color" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">Color: None</SelectItem>
-                          <SelectItem value="department">Color: Department</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {relationshipColorBy === "department" && (
-                        <Select value={String(scatterDeptTopN)} onValueChange={(v) => setScatterDeptTopN(Number(v) as typeof scatterDeptTopN)}>
-                          <SelectTrigger className="h-8 w-[140px]">
-                            <SelectValue placeholder="Top depts" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="4">Top 4 depts</SelectItem>
-                            <SelectItem value="6">Top 6 depts</SelectItem>
-                            <SelectItem value="8">Top 8 depts</SelectItem>
-                            <SelectItem value="12">Top 12 depts</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </div>
-                  </CardHeader>
+	                          <SelectItem value="none">None</SelectItem>
+	                          <SelectItem value="department">Department</SelectItem>
+	                        </SelectContent>
+	                      </Select>
+	                    </div>
+	                  </CardHeader>
                   <CardContent className="h-[260px] pt-0">
                     <ResponsiveContainer width="100%" height="100%">
                       {relationshipView === "rentBurdenStress" ? (
@@ -2456,51 +2545,41 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader className="flex-row items-start justify-between space-y-0">
-                    <div className="space-y-1">
-                      <CardTitle>Department comparison</CardTitle>
-                      <CardDescription>Top departments by the selected metric (hides n&lt;2).</CardDescription>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Select value={departmentMetric} onValueChange={(v) => setDepartmentMetric(v as typeof departmentMetric)}>
-                        <SelectTrigger className="h-8 w-[170px]">
-                          <SelectValue placeholder="Metric" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="rentBurden">Metric: Rent burden</SelectItem>
-                          <SelectItem value="ndi">Metric: NDI</SelectItem>
-                          <SelectItem value="stress">Metric: Stress</SelectItem>
-                          <SelectItem value="rent">Metric: Rent</SelectItem>
-                          <SelectItem value="oopYearly">Metric: Yearly OOP</SelectItem>
-                          <SelectItem value="insuranceSentiment">Metric: Insurance sentiment</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Select value={departmentSort} onValueChange={(v) => setDepartmentSort(v as typeof departmentSort)}>
-                        <SelectTrigger className="h-8 w-[135px]">
-                          <SelectValue placeholder="Sort" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="value">Sort: Value</SelectItem>
-                          <SelectItem value="n">Sort: n</SelectItem>
-                          <SelectItem value="coverage">Sort: Coverage</SelectItem>
-                          <SelectItem value="alpha">Sort: A–Z</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Select value={String(departmentTopN)} onValueChange={(v) => setDepartmentTopN(Number(v) as typeof departmentTopN)}>
-                        <SelectTrigger className="h-8 w-[100px]">
-                          <SelectValue placeholder="Top N" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="6">Top 6</SelectItem>
-                          <SelectItem value="10">Top 10</SelectItem>
-                          <SelectItem value="16">Top 16</SelectItem>
-                          <SelectItem value="999">All</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="h-[260px] pt-0">
+	                <Card className="animate-in fade-in-0 lg:col-span-2">
+	                  <CardHeader className="flex-row items-start justify-between space-y-0">
+	                    <div className="space-y-1">
+		                      <CardTitle>Department Comparison</CardTitle>
+	                      <CardDescription>All departments by the selected metric (hides n&lt;2).</CardDescription>
+	                    </div>
+	                    <div className="flex flex-wrap items-center justify-end gap-2">
+		                      <Select value={departmentMetric} onValueChange={(v) => setDepartmentMetric(v as typeof departmentMetric)}>
+		                        <SelectTrigger className="h-8 w-[170px] whitespace-nowrap">
+		                          <SelectValue placeholder="Metric" />
+		                        </SelectTrigger>
+		                        <SelectContent>
+		                          <SelectItem value="rentBurden">Rent Burden</SelectItem>
+		                          <SelectItem value="salary">Salary</SelectItem>
+		                          <SelectItem value="ndi">NDI</SelectItem>
+		                          <SelectItem value="stress">Stress</SelectItem>
+		                          <SelectItem value="rent">Rent</SelectItem>
+		                          <SelectItem value="oopYearly">Yearly OOP</SelectItem>
+		                          <SelectItem value="insuranceSentiment">Insurance Sentiment</SelectItem>
+		                        </SelectContent>
+		                      </Select>
+		                      <Select value={departmentSort} onValueChange={(v) => setDepartmentSort(v as typeof departmentSort)}>
+		                        <SelectTrigger className="h-8 w-[135px]">
+		                          <SelectValue placeholder="Sort" />
+		                        </SelectTrigger>
+		                        <SelectContent>
+		                          <SelectItem value="value">Value</SelectItem>
+		                          <SelectItem value="n">n</SelectItem>
+		                          <SelectItem value="coverage">Coverage</SelectItem>
+		                          <SelectItem value="alpha">A–Z</SelectItem>
+		                        </SelectContent>
+		                      </Select>
+	                    </div>
+	                  </CardHeader>
+	                  <CardContent className="h-[260px] pt-0">
                     {!departmentAgg.length ? (
                       <div className="pt-6 text-sm text-muted-foreground">No departments with enough rows in the current filters.</div>
                     ) : (
@@ -2515,18 +2594,18 @@ export default function Dashboard() {
                             height={80}
                             tick={{ fontSize: 11 }}
                           />
-                          <YAxis
-                            allowDecimals={departmentMetric === "insuranceSentiment"}
-                            tickFormatter={(v) => {
-                              const n = Number(v)
-                              if (!Number.isFinite(n)) return ""
-                              if (departmentMetric === "rentBurden") return `${Math.round(n)}%`
-                              if (departmentMetric === "stress") return n.toFixed(0)
-                              if (departmentMetric === "insuranceSentiment") return n.toFixed(1)
-                              return formatCurrency(n, { compact: true })
-                            }}
-                            width={departmentMetric === "insuranceSentiment" ? 34 : 58}
-                          />
+	                          <YAxis
+	                            allowDecimals={departmentMetric === "insuranceSentiment"}
+	                            tickFormatter={(v) => {
+	                              const n = Number(v)
+	                              if (!Number.isFinite(n)) return ""
+	                              if (departmentMetric === "rentBurden") return `${Math.round(n)}%`
+	                              if (departmentMetric === "stress") return n.toFixed(0)
+	                              if (departmentMetric === "insuranceSentiment") return n.toFixed(1)
+	                              return formatCurrency(n, { compact: true })
+	                            }}
+	                            width={departmentMetric === "insuranceSentiment" ? 34 : 58}
+	                          />
                           <Tooltip wrapperStyle={{ outline: "none" }} content={<GroupTooltip metric={departmentMetric} />} />
                           <Bar dataKey="value" radius={[10, 10, 0, 0]}>
                             {departmentAgg.map((d, i) => (
@@ -2543,22 +2622,22 @@ export default function Dashboard() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Home className="h-4 w-4 opacity-80" />
-                      Avg expenses breakdown
+	                      Avg Expenses Breakdown
                     </CardTitle>
                     <CardDescription>Monthly averages across filtered respondents (coverage varies by category).</CardDescription>
                   </CardHeader>
-                  <CardContent className="h-[240px] pt-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={expenseAverages} margin={{ top: 10, right: 10, bottom: 45, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                        <XAxis
-                          dataKey="name"
-                          interval={0}
-                          angle={-35}
-                          textAnchor="end"
-                          height={55}
-                          tick={{ fontSize: 11 }}
-                        />
+	                  <CardContent className="h-[240px] pt-0">
+	                    <ResponsiveContainer width="100%" height="100%">
+	                      <BarChart data={expenseAverages} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
+	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+	                        <XAxis
+	                          dataKey="name"
+	                          interval={0}
+	                          angle={-30}
+	                          textAnchor="end"
+	                          height={70}
+	                          tick={{ fontSize: 11 }}
+	                        />
                         <YAxis tickFormatter={(v) => `$${v}`} width={52} />
                         <Tooltip wrapperStyle={{ outline: "none" }} content={<ExpenseTooltip />} />
                         <Bar dataKey="value" fill="hsl(var(--primary))" radius={[10, 10, 0, 0]} />
@@ -2569,12 +2648,12 @@ export default function Dashboard() {
 
                 <Card className="animate-in fade-in-0">
                   <CardHeader>
-                    <CardTitle>Expense coverage</CardTitle>
+	                  <CardTitle>Expense Coverage</CardTitle>
                     <CardDescription>How many filtered rows have each expense field parsed.</CardDescription>
                   </CardHeader>
-                  <CardContent className="h-[220px] pt-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={expenseCoverage} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
+	                  <CardContent className="h-[240px] pt-0">
+	                    <ResponsiveContainer width="100%" height="100%">
+	                      <BarChart data={expenseCoverage} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                         <XAxis
                           dataKey="name"
@@ -2594,19 +2673,19 @@ export default function Dashboard() {
 
                 <Card className="animate-in fade-in-0">
                   <CardHeader>
-                    <CardTitle>Parking vs transportation</CardTitle>
+	                  <CardTitle>Parking vs Transportation</CardTitle>
                     <CardDescription>
                       Avg monthly transportation cost by parking permit. {transportParkingAgg.delta == null ? "" : `Δ: ${formatSignedCurrency(transportParkingAgg.delta)}`} (metric coverage shown in tooltip)
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="h-[210px] pt-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={transportParkingAgg.rows} margin={{ top: 10, right: 10, bottom: 25, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                        <XAxis dataKey="key" tickMargin={6} />
-                        <YAxis tickFormatter={(v) => formatCurrency(Number(v), { compact: true })} width={58} />
-                        <Tooltip wrapperStyle={{ outline: "none" }} content={<GroupTooltip metric="rent" />} />
-                        <Bar dataKey="value" radius={[10, 10, 0, 0]}>
+	                  <CardContent className="h-[240px] pt-0">
+	                    <ResponsiveContainer width="100%" height="100%">
+	                      <BarChart data={transportParkingAgg.rows} margin={{ top: 10, right: 10, bottom: 55, left: 10 }}>
+	                        <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+	                        <XAxis dataKey="key" tickMargin={6} interval={0} angle={-30} textAnchor="end" height={70} tick={{ fontSize: 11 }} />
+	                        <YAxis tickFormatter={(v) => formatCurrency(Number(v), { compact: true })} width={58} />
+	                        <Tooltip wrapperStyle={{ outline: "none" }} content={<GroupTooltip metric="rent" />} />
+	                        <Bar dataKey="value" radius={[10, 10, 0, 0]}>
                           {transportParkingAgg.rows.map((d, i) => (
                             <Cell key={`${i}-${d.key}`} fill={d.key.includes("Pays") ? "hsl(38 92% 50%)" : "hsl(var(--primary))"} />
                           ))}
@@ -2616,41 +2695,69 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="animate-in fade-in-0">
-                  <CardHeader className="flex-row items-center justify-between space-y-0">
-                    <CardTitle>Filtered data coverage</CardTitle>
-                    <Badge className="bg-muted/30">{coverageFiltered.total} responses</Badge>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Salary parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withSalary}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Rent parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withRent}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Rent + salary</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withBoth}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Stress parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withStress}</div>
-                    </div>
-                  </CardContent>
-                </Card>
+	                <Card className="animate-in fade-in-0 lg:col-span-2">
+	                  <CardHeader className="flex-row items-center justify-between space-y-0">
+		                  <CardTitle>Filtered Data Coverage</CardTitle>
+	                    <Badge className="bg-muted/30">{coverageFiltered.total} responses</Badge>
+	                  </CardHeader>
+	                  <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Salary parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withSalary}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withRent}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">ZIP parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withZip}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Utilities parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withUtilities}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Any expenses parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withExpensesAny}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent + salary</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withBoth}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">NDI computed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withNdi}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent burden computed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withRentBurden}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Stress parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withStress}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Yearly OOP parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withOop}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Insurance sentiment</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageFiltered.withInsuranceSentiment}</div>
+	                    </div>
+	                  </CardContent>
+	                </Card>
               </div>
             </aside>
           </section>
 
           <section className="w-full">
             <Card className="animate-in fade-in-0">
-              <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-                <div className="space-y-1">
-                  <CardTitle>General summary (global)</CardTitle>
-                  <CardDescription>Full dataset summaries, plus filtered vs global receipts.</CardDescription>
-                </div>
+	                  <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+	                <div className="space-y-1">
+	                  <CardTitle>General Summary (Global)</CardTitle>
+	                  <CardDescription>Full dataset summaries, plus filtered vs global receipts.</CardDescription>
+	                </div>
                 <Select value={receiptCategory} onValueChange={(v) => setReceiptCategory(v as typeof receiptCategory)}>
                   <SelectTrigger className="h-8 w-[190px]">
                     <SelectValue placeholder="Receipts" />
@@ -2718,30 +2825,58 @@ export default function Dashboard() {
                   </Card>
                 </div>
 
-                <Card>
-                  <CardHeader className="flex-row items-center justify-between space-y-0">
-                    <CardTitle>Global data coverage</CardTitle>
-                    <Badge className="bg-muted/30">{coverageGlobal.total} responses</Badge>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Salary parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withSalary}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Rent parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withRent}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Rent + salary</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withBoth}</div>
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                      <div className="text-xs text-muted-foreground">Stress parsed</div>
-                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withStress}</div>
-                    </div>
-                  </CardContent>
-                </Card>
+	                <Card>
+	                  <CardHeader className="flex-row items-center justify-between space-y-0">
+	                    <CardTitle>Global Data Coverage</CardTitle>
+	                    <Badge className="bg-muted/30">{coverageGlobal.total} responses</Badge>
+	                  </CardHeader>
+	                  <CardContent className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Salary parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withSalary}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withRent}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">ZIP parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withZip}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Utilities parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withUtilities}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Any expenses parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withExpensesAny}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent + salary</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withBoth}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">NDI computed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withNdi}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Rent burden computed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withRentBurden}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Stress parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withStress}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Yearly OOP parsed</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withOop}</div>
+	                    </div>
+	                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+	                      <div className="text-xs text-muted-foreground">Insurance sentiment</div>
+	                      <div className="mt-1 text-xl font-semibold">{coverageGlobal.withInsuranceSentiment}</div>
+	                    </div>
+	                  </CardContent>
+	                </Card>
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Receipts

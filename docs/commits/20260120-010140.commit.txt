@@ -1,0 +1,2 @@
+layout: floating map filters, 2-col sidebar, geo zip circles
+

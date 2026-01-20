@@ -113,7 +113,7 @@ const FUNDING_SOURCES = ["TA", "RA", "GA", "Fellowship", "No funding"] as const
 const DEBT_TYPES = ["Graduate Student loan debt", "Medical debt", "Credit card debt"] as const
 const INSURANCE_TYPES = [
   "Covered by parent's insurance",
-  "Covered by graduate student insurance (through your department)",
+  "Covered by GSHIP (through your department)",
   "Covered by spouse's insurance",
   "Uninsured",
   "ACA Marketplace"
@@ -516,7 +516,7 @@ export function SubmitPage() {
         <div className="flex flex-col gap-2 px-5 py-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
-              <div className="text-2xl font-semibold tracking-tight">Add your data</div>
+              <div className="text-2xl font-semibold tracking-tight">Add Your Data</div>
               <div className="text-sm text-muted-foreground">
                 Anonymous submission form. By default, responses stay on your device unless you export them.
               </div>
@@ -549,7 +549,7 @@ export function SubmitPage() {
         {submitted ? (
           <Card>
             <CardHeader>
-              <CardTitle>Saved locally</CardTitle>
+              <CardTitle>Saved Locally</CardTitle>
               <CardDescription>
                 This submission is validated, but not sent anywhere by default. Next: export or enable ingestion in{" "}
                 <code>docs/enabling-form.md</code>.
@@ -723,7 +723,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Landmark className="h-4 w-4 opacity-80" />
-                Financial stress & salary discussions
+                Financial Stress & Salary Discussions
               </CardTitle>
               <CardDescription>How stressed are you, and what’s the raise/visibility story?</CardDescription>
             </CardHeader>
@@ -858,7 +858,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BadgeDollarSign className="h-4 w-4 opacity-80" />
-                Income & funding
+                Income & Funding
               </CardTitle>
               <CardDescription>Capture salary and funding structure (helps explain variations).</CardDescription>
             </CardHeader>
@@ -1020,7 +1020,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Home className="h-4 w-4 opacity-80" />
-                Housing & utilities
+                Housing & Utilities
               </CardTitle>
               <CardDescription>Fixed monthly costs used for rent burden and NDI (quick pick, no long dropdowns).</CardDescription>
             </CardHeader>
@@ -1127,7 +1127,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 opacity-80" />
-                Monthly expenses (non-accommodation)
+                Monthly Expenses (Non-Accommodation)
               </CardTitle>
               <CardDescription>Provide an overall estimate and (optionally) category breakdown.</CardDescription>
             </CardHeader>
@@ -1269,7 +1269,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MessageSquareText className="h-4 w-4 opacity-80" />
-                Debt & closing thoughts
+                Debt & Closing Thoughts
               </CardTitle>
               <CardDescription>Optional long-form feedback (used for advocacy “receipts”).</CardDescription>
             </CardHeader>
@@ -1327,7 +1327,7 @@ export function SubmitPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <HeartPulse className="h-4 w-4 opacity-80" />
-                Health insurance
+                Health Insurance
               </CardTitle>
               <CardDescription>Coverage type + satisfaction (anonymous).</CardDescription>
             </CardHeader>

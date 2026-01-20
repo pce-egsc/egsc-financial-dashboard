@@ -364,7 +364,8 @@ function parseLikertInteger(value: unknown, opts: { min: number; max: number }):
 
 function normalizeInsuranceTypeLabel(label: string): string {
   const s = label.toLowerCase()
-  if (s.includes("graduate student insurance")) return "Graduate student insurance"
+  if (s.includes("gship") || s.includes("graduate student insurance") || s.includes("graduate student health insurance"))
+    return "GSHIP"
   if (s.includes("medicaid")) return "Medicaid"
   if (s.includes("marketplace") || s.includes("aca") || s.includes("affordable care")) return "Marketplace/ACA"
   if (s.includes("parent")) return "Parent insurance"
