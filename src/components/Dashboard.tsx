@@ -14,7 +14,8 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip as LeafletTooltip } from
 import { AlertTriangle, BadgeDollarSign, Brain, ChevronLeft, ChevronRight, Home, Loader2, MapPin, Percent } from "lucide-react"
 
 import type { CleanRow, Residency } from "@/utils/cleanData"
-import { loadSurveyFromPublicCsv } from "@/utils/loadSurvey"
+import { loadSurvey } from "@/utils/loadSurvey"
+import { hasSupabaseEnv } from "@/utils/supabaseClient"
 import { mean, pearsonCorrelation, groupByZip } from "@/utils/stats"
 import { zipToLatLon } from "@/utils/zipGeo"
 
@@ -55,9 +56,15 @@ function computeCoverage(list: CleanRow[]) {
   return { total: list.length, withSalary, withRent, withBoth, withStress }
 }
 
-function ScatterTooltip({ active, payload }: { active?: boolean; payload?: any[] }) {
+type ScatterDatum = { rentBurdenPct?: number; stress?: number }
+type ScatterTooltipProps = {
+  active?: boolean
+  payload?: Array<{ payload?: ScatterDatum } | undefined>
+}
+
+function ScatterTooltip({ active, payload }: ScatterTooltipProps) {
   if (!active || !payload?.length) return null
-  const point = payload?.[0]?.payload as { rentBurdenPct?: number; stress?: number } | undefined
+  const point = payload?.[0]?.payload
   if (!point) return null
 
   return (
@@ -79,6 +86,7 @@ function ScatterTooltip({ active, payload }: { active?: boolean; payload?: any[]
 export default function Dashboard() {
   const [rows, setRows] = React.useState<CleanRow[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [dataSource, setDataSource] = React.useState<"supabase" | "csv" | null>(null)
 
   const [filtersOpen, setFiltersOpen] = React.useState(true)
   const [departmentFilter, setDepartmentFilter] = React.useState<string[]>([])
@@ -87,10 +95,11 @@ export default function Dashboard() {
 
   React.useEffect(() => {
     let cancelled = false
-    loadSurveyFromPublicCsv()
-      .then((data) => {
+    loadSurvey()
+      .then(({ source, rows }) => {
         if (cancelled) return
-        setRows(data)
+        setRows(rows)
+        setDataSource(source)
       })
       .catch((e) => {
         if (cancelled) return
@@ -250,7 +259,16 @@ export default function Dashboard() {
       {!rows && !error && (
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading CSV from <code>/public</code>…
+            <Loader2 className="h-4 w-4 animate-spin" />{" "}
+            {hasSupabaseEnv() ? (
+              <>
+                Loading from <code>Supabase</code>…
+              </>
+            ) : (
+              <>
+                Loading CSV from <code>/public</code>…
+              </>
+            )}
           </CardContent>
         </Card>
       )}
@@ -271,6 +289,11 @@ export default function Dashboard() {
 
       {!!rows && (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="bg-muted/30">
+              Data source: <span className="ml-1 font-mono text-[11px]">{dataSource ?? (hasSupabaseEnv() ? "supabase" : "csv")}</span>
+            </Badge>
+          </div>
           <section
             className={cn(
               "grid w-full grid-cols-1 items-stretch gap-4",

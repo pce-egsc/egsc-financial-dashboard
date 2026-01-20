@@ -84,3 +84,12 @@ For one-time backfills:
 - Normalize headers to `snake_case` first (small script or spreadsheet rename), or ingest into `raw jsonb`.
 - Keep the original CSV version label in `source` so you can compare runs across survey revisions.
 
+## Implemented in this repo
+
+- Schema: see `docs/supabase-database.md`
+- Frontend env: `.env.example` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
+- Backfill script env: `scripts/.env.example` (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)
+- Backfill script:
+  - `scripts/upload_survey_to_supabase.py` (sanitizes CSV + upserts into `survey_responses_raw` and `survey_responses_clean`)
+- Frontend loader:
+  - `src/utils/loadSurvey.ts` now prefers Supabase (`survey_responses_dashboard`) when env vars are present, otherwise falls back to the public CSV.

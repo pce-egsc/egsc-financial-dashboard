@@ -12,7 +12,7 @@
 - Main UI: `src/components/Dashboard.tsx`
 - Filters: `src/components/MultiSelect.tsx`
 - Quotes: `src/components/Receipts.tsx`
-- Data ingest: `src/utils/loadSurvey.ts` (fetches `public/financial_survey_raw_data.csv` and parses via PapaParse)
+- Data ingest: `src/utils/loadSurvey.ts` (prefers Supabase when `VITE_SUPABASE_*` env vars exist; otherwise falls back to `public/financial_survey_raw_data.csv`)
 - Cleaning + KPIs: `src/utils/cleanData.ts`
 - Stats helpers: `src/utils/stats.ts`
 - Zip centroids: `src/utils/zipGeo.ts`
