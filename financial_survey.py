@@ -56,7 +56,7 @@ def clean_department(dept):
     return str(dept).strip()
 
 def is_ksoc(dept):
-    """Returns True if department string matches KSoC variants."""
+    """Returns True if department string matches School of Computing variants."""
     d = dept.lower()
     keywords = ['school of computing', 'computer science', 'ksoc', 'cs', 'computing']
     # Exclude "Electrical & Computer Engineering" unless it specifically mentions CS
@@ -142,38 +142,38 @@ valid_data = df[
 # Calculate Rent Burden (Rent * 12 / Salary) * 100
 valid_data['Rent_Burden'] = (valid_data['Cleaned_Rent'] * 12) / valid_data['Cleaned_Salary'] * 100
 
-# Filter KSoC vs Non-KSoC
+# Filter School of Computing vs non–School of Computing
 ksoc_df = valid_data[valid_data['Cleaned_Dept'].apply(is_ksoc)]
 non_ksoc_df = valid_data[~valid_data['Cleaned_Dept'].apply(is_ksoc)]
 
 # --- Console Output ---
 
-print(f"Analysis for Kahlert School of Computing (KSoC)\n")
+print("Analysis for School of Computing\n")
 print(f"Total Valid Respondents: {len(valid_data)}")
-print(f"  - KSoC: {len(ksoc_df)}")
-print(f"  - Non-KSoC: {len(non_ksoc_df)}")
+print(f"  - School of Computing: {len(ksoc_df)}")
+print(f"  - Non–School of Computing: {len(non_ksoc_df)}")
 
 ksoc_median_salary = ksoc_df['Cleaned_Salary'].median()
 non_ksoc_median_salary = non_ksoc_df['Cleaned_Salary'].median()
 
 print("\n--- Salary Statistics (Yearly) ---")
-print(f"KSoC Median: ${ksoc_median_salary:,.2f}")
-print(f"Non-KSoC Median: ${non_ksoc_median_salary:,.2f}")
+print(f"School of Computing Median: ${ksoc_median_salary:,.2f}")
+print(f"Non–School of Computing Median: ${non_ksoc_median_salary:,.2f}")
 print(f"Difference: ${ksoc_median_salary - non_ksoc_median_salary:,.2f}")
 
 ksoc_avg_stress = ksoc_df[COL_STRESS].mean()
 non_ksoc_avg_stress = non_ksoc_df[COL_STRESS].mean()
 
 print("\n--- Financial Stress (1-10 Scale) ---")
-print(f"KSoC Average: {ksoc_avg_stress:.2f}")
-print(f"Non-KSoC Average: {non_ksoc_avg_stress:.2f}")
+print(f"School of Computing Average: {ksoc_avg_stress:.2f}")
+print(f"Non–School of Computing Average: {non_ksoc_avg_stress:.2f}")
 
 ksoc_median_burden = ksoc_df['Rent_Burden'].median()
 non_ksoc_median_burden = non_ksoc_df['Rent_Burden'].median()
 
 print("\n--- Rent Burden (Rent / Income) ---")
-print(f"KSoC Median Burden: {ksoc_median_burden:.1f}%")
-print(f"Non-KSoC Median Burden: {non_ksoc_median_burden:.1f}%")
+print(f"School of Computing Median Burden: {ksoc_median_burden:.1f}%")
+print(f"Non–School of Computing Median Burden: {non_ksoc_median_burden:.1f}%")
 
 
 # --- Visualization ---
@@ -184,7 +184,7 @@ fig, axs = plt.subplots(2, 2, figsize=(14, 10))
 fig.suptitle('Student Financial Survey Analysis 2025', fontsize=16)
 
 # 1. Salary Comparison (Bar Chart)
-labels = ['KSoC', 'Non-KSoC']
+labels = ['School of Computing', 'Non–School of Computing']
 medians = [ksoc_median_salary, non_ksoc_median_salary]
 bars = axs[0, 0].bar(labels, medians, color=['#1f77b4', '#ff7f0e'])
 axs[0, 0].set_title('Median Yearly Salary')
@@ -196,13 +196,25 @@ stress_data = [
     ksoc_df[COL_STRESS].dropna(),
     non_ksoc_df[COL_STRESS].dropna()
 ]
-axs[0, 1].boxplot(stress_data, labels=['KSoC', 'Non-KSoC'], patch_artist=True)
+axs[0, 1].boxplot(stress_data, labels=['School of Computing', 'Non–School of Computing'], patch_artist=True)
 axs[0, 1].set_title('Financial Stress Distribution (1-10)')
 axs[0, 1].set_ylabel('Stress Level')
 
 # 3. Rent Burden (Histogram)
-axs[1, 0].hist(ksoc_df['Rent_Burden'].dropna(), bins=15, alpha=0.7, label='KSoC', color='#1f77b4')
-axs[1, 0].hist(non_ksoc_df['Rent_Burden'].dropna(), bins=15, alpha=0.5, label='Non-KSoC', color='#ff7f0e')
+axs[1, 0].hist(
+    ksoc_df['Rent_Burden'].dropna(),
+    bins=15,
+    alpha=0.7,
+    label='School of Computing',
+    color='#1f77b4',
+)
+axs[1, 0].hist(
+    non_ksoc_df['Rent_Burden'].dropna(),
+    bins=15,
+    alpha=0.5,
+    label='Non–School of Computing',
+    color='#ff7f0e',
+)
 axs[1, 0].set_title('Rent Burden (% of Income spent on Rent)')
 axs[1, 0].set_xlabel('Percentage (%)')
 axs[1, 0].legend()

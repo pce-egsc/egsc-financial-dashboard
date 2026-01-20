@@ -49,7 +49,7 @@ const DEPARTMENT_OPTIONS: SelectOption[] = [
   { value: "Electrical & Computer Engineering", label: "Electrical & Computer Engineering" },
   { value: "Materials Science & Engineering", label: "Materials Science & Engineering" },
   { value: "Civil & Environmental Engineering", label: "Civil & Environmental Engineering" },
-  { value: "Kahlert School of Computing", label: "Kahlert School of Computing" }
+  { value: "School of Computing", label: "School of Computing" }
 ]
 
 const DISCUSS_SALARY_OPTIONS: SelectOption[] = [

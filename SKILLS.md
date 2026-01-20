@@ -9,7 +9,7 @@ Role: Ingest raw CSV data and standardize it for analysis.
 
 Responsibilities:
 - Currency normalization: parse values like "$28,000", "~700-800", and "1500 (approx)" into numbers.
-- Department standardization: map variants (e.g., "School of Computing", "KSoC", "CS", "Comp Sci") to canonical labels.
+- Department standardization: map variants (e.g., "School of Computing", "CS", "Comp Sci") to canonical labels.
 - Outlier detection: flag or remove impossible values (e.g., yearly salary < 5000 or > 200000).
 - Missing value handling: drop, impute, or flag NaN values.
 
@@ -29,7 +29,7 @@ Tools: scipy.stats, pandas (groupby, pivot_table).
 Role: Compare student subgroups.
 
 Responsibilities:
-- Subgroup isolation by department (e.g., Kahlert School of Computing vs. College of Engineering).
+- Subgroup isolation by department (e.g., School of Computing vs. College of Engineering).
 - Demographic slicing: domestic vs. international, master's vs. PhD, dependents vs. single.
 - Gap analysis across cohorts.
 

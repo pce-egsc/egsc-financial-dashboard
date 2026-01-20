@@ -150,15 +150,15 @@ def standardize_department(value: Any) -> str:
     s = raw.lower()
 
     if re.search(r"(kahlert|school of computing|comput|comp\s*sci|\bcs\b|ksoc)", s):
-        return "KSoC"
+        return "School of Computing"
     if re.search(r"(electrical|ece)", s):
         return "Electrical & Computer Engineering"
     if re.search(r"(mechanical)", s):
         return "Mechanical Engineering"
     if re.search(r"(civil)", s):
         return "Civil & Environmental Engineering"
-    if re.search(r"(bioengineering|biomed)", s):
-        return "Bioengineering"
+    if re.search(r"(bioengineering|biomedical\s*eng(?:ineering)?|\bbiomed\b|\bbme\b)", s):
+        return "Biomedical Engineering"
 
     return re.sub(r"\s+", " ", raw).strip()
 

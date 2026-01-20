@@ -157,11 +157,13 @@ export function standardizeDepartment(value: unknown): string {
   if (!raw) return "Unknown"
   const s = raw.toLowerCase()
 
-  if (/(kahlert|school of computing|comput|comp\s*sci|\bcs\b|ksoc)/i.test(s)) return "KSoC"
+  if (/(kahlert|school of computing|comput|comp\s*sci|\bcs\b|ksoc)/i.test(s))
+    return "School of Computing"
   if (/(electrical|ece)/i.test(s)) return "Electrical & Computer Engineering"
   if (/(mechanical)/i.test(s)) return "Mechanical Engineering"
   if (/(civil)/i.test(s)) return "Civil & Environmental Engineering"
-  if (/(bioengineering|biomed)/i.test(s)) return "Bioengineering"
+  if (/(bioengineering|biomedical\s*eng(?:ineering)?|\bbiomed\b|\bbme\b)/i.test(s))
+    return "Biomedical Engineering"
 
   return raw.replace(/\s+/g, " ").trim()
 }

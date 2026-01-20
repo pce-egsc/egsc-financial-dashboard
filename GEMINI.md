@@ -1,7 +1,7 @@
 # Financial Survey Analysis Project
 
 ## Project Overview
-This project is a data analysis toolkit designed to process and analyze the **2025 Streamlined Student Financial Survey**. Its primary goal is to assess the financial health of graduate students, with a specific focus on comparing students from the **Kahlert School of Computing (KSoC)** against other departments.
+This project is a data analysis toolkit designed to process and analyze the **2025 Streamlined Student Financial Survey**. Its primary goal is to assess the financial health of graduate students, with a specific focus on comparing students from the **School of Computing** against other departments.
 
 The analysis provides insights into:
 - **Salary Distributions:** Annual stipend comparisons.
@@ -31,7 +31,7 @@ python financial_survey.py
 
 ### Expected Output
 The script will output a text-based report to the console containing:
-- Median/Mean salaries for KSoC vs. Non-KSoC students.
+- Median/Mean salaries for School of Computing vs. non–School of Computing students.
 - Financial stress comparisons.
 - Rent burden statistics (Rent as a percentage of income).
 - Top funding sources.
@@ -48,6 +48,6 @@ The script will output a text-based report to the console containing:
 The code structure mimics a multi-agent workflow as described in `AGENTS.md`:
 
 1.  **DataCleaner:** Handles currency parsing (e.g., converting "$28,000" to floats) and department normalization.
-2.  **Segmenter:** Splits data into KSoC and Non-KSoC cohorts.
+2.  **Segmenter:** Splits data into School of Computing and non–School of Computing cohorts.
 3.  **StatMaster:** Calculates medians, means, and identifying outliers (e.g., removing likely monthly values from yearly salary fields).
 4.  **ReportWriter:** Outputs the final comparative metrics to the standard output.
