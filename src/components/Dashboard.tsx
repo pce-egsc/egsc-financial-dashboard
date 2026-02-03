@@ -34,6 +34,7 @@ import { Receipts, type ReceiptItem } from "@/components/Receipts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { cn } from "@/lib/utils"
@@ -489,7 +490,6 @@ export default function Dashboard() {
   const [error, setError] = React.useState<string | null>(null)
   const [dataSource, setDataSource] = React.useState<SurveySource | null>(null)
 
-  const [filtersOpen, setFiltersOpen] = React.useState(true)
   const [departmentFilter, setDepartmentFilter] = React.useState<string[]>([])
   const [residencyFilter, setResidencyFilter] = React.useState<ResidencyFilter>("All")
   const [stressRange, setStressRange] = React.useState<[number, number]>([1, 10])
@@ -1419,117 +1419,93 @@ export default function Dashboard() {
 	          >
 	            <main className="order-1 lg:h-full">
               <Card className="h-full flex flex-col animate-in fade-in-0">
-                <CardHeader className="flex-row items-start justify-between space-y-0">
+                <CardHeader>
                   <div className="space-y-1">
 	                    <CardTitle>Zip-Level Map</CardTitle>
                     <CardDescription>
                       Filtered view. Size = {zipSizeLabel}; color = {zipColorLabel}. Mapped {zipMappedCount}/{zipUniqueCount} ZIPs
-                      ({zipRowsCount} rows with ZIP).
+                      ({zipRowsCount} rows with ZIP). {filtered.length} responses.
                     </CardDescription>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Select value={zipSizeMetric} onValueChange={(v) => setZipSizeMetric(v as typeof zipSizeMetric)}>
-                        <SelectTrigger className="h-8 w-[160px]">
-                          <SelectValue placeholder="Bubble size" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="avgRent">Size: Avg rent</SelectItem>
-                          <SelectItem value="avgRentBurdenPct">Size: Avg rent burden</SelectItem>
-                          <SelectItem value="avgNdi">Size: Avg NDI</SelectItem>
-                          <SelectItem value="avgHealthcareOutOfPocketYearly">Size: Avg OOP</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Select value={zipColorMetric} onValueChange={(v) => setZipColorMetric(v as typeof zipColorMetric)}>
-                        <SelectTrigger className="h-8 w-[170px]">
-                          <SelectValue placeholder="Bubble color" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="avgStress">Color: Avg stress</SelectItem>
-                          <SelectItem value="avgRentBurdenPct">Color: Avg rent burden</SelectItem>
-                          <SelectItem value="avgNdi">Color: Avg NDI</SelectItem>
-                          <SelectItem value="avgHealthcareOutOfPocketYearly">Color: Avg OOP</SelectItem>
-                          <SelectItem value="avgHealthcarePlanSentiment">Color: Insurance sentiment</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Badge className="bg-muted/30">{filtered.length} responses</Badge>
-                    </div>
                   </div>
 	                </CardHeader>
 	                <CardContent className="flex-1 pt-0">
-	                  <div className="relative h-full min-h-[440px] overflow-hidden rounded-xl border border-border/60">
-		                    <div className="absolute left-3 top-3 z-[900] w-[300px] max-w-[calc(100%-1.5rem)]">
-		                      <div className="rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
-	                        <div className="flex items-start justify-between gap-2">
-	                          <div className="flex items-center gap-2 font-medium">
-	                            <SlidersHorizontal className="h-3.5 w-3.5 opacity-80" />
-	                            Filters
-	                          </div>
-	                          <Button
-	                            type="button"
-	                            variant="ghost"
-	                            size="icon"
-	                            className="h-7 w-7"
-	                            onClick={() => setFiltersOpen((v) => !v)}
-	                            aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
-	                            title={filtersOpen ? "Collapse filters" : "Expand filters"}
-	                          >
-	                            <ChevronDown className={cn("h-4 w-4 transition-transform", filtersOpen ? "rotate-180" : "")} />
-	                          </Button>
-	                        </div>
-
-	                        {filtersOpen ? (
-	                          <div className="mt-3 grid gap-3">
-	                            <MultiSelect
-	                              label="Department"
-	                              options={departments}
-	                              value={departmentFilter}
-	                              onChange={setDepartmentFilter}
-	                            />
-
-	                            <div className="flex w-full flex-col gap-2">
-	                              <div className="text-xs font-medium text-muted-foreground">Residency</div>
-	                              <Select value={residencyFilter} onValueChange={(v) => setResidencyFilter(v as ResidencyFilter)}>
-	                                <SelectTrigger className="h-9">
-	                                  <SelectValue placeholder="All" />
-	                                </SelectTrigger>
-	                                <SelectContent>
-	                                  <SelectItem value="All">All</SelectItem>
-	                                  <SelectItem value="In-state">In-state</SelectItem>
-	                                  <SelectItem value="Out-of-state">Out-of-state</SelectItem>
-	                                  <SelectItem value="International">International</SelectItem>
-	                                  <SelectItem value="Unknown">Unknown</SelectItem>
-	                                </SelectContent>
-	                              </Select>
-	                            </div>
-
-	                            <div className="flex w-full flex-col gap-2">
-	                              <div className="flex items-center justify-between">
-	                                <div className="text-xs font-medium text-muted-foreground">Stress range</div>
-	                                <div className="text-xs text-muted-foreground">
-	                                  {stressRange[0]}–{stressRange[1]}
-	                                </div>
-	                              </div>
-	                              <Slider
-	                                value={stressRange}
-	                                min={1}
-	                                max={10}
-	                                step={1}
-	                                onValueChange={(v) => setStressRange([v[0] ?? 1, v[1] ?? 10])}
-	                              />
-	                            </div>
-	                          </div>
-	                        ) : (
-	                          <div className="mt-2 text-xs text-muted-foreground">
-	                            {departmentFilter.length ? `Departments: ${departmentFilter.length}` : "Departments: All"} ·{" "}
-	                            {residencyFilter === "All" ? "Residency: All" : `Residency: ${residencyFilter}`} ·{" "}
-	                            {isFullStressRange ? "Stress: 1–10" : `Stress: ${stressRange[0]}–${stressRange[1]}`}
-	                          </div>
-	                        )}
+	                  <div className="relative h-full min-h-[600px] overflow-hidden rounded-xl border border-border/60">
+		                    <div className="absolute left-0 top-0 right-0 z-[900] flex flex-wrap items-center gap-2 border-b border-border/60 bg-background/95 px-3 py-2.5 backdrop-blur">
+	                      <div className="flex items-center gap-1.5 text-xs">
+	                        <SlidersHorizontal className="h-3.5 w-3.5 opacity-70" />
 	                      </div>
+	                      <MultiSelect
+	                        label="Department"
+	                        options={departments}
+	                        value={departmentFilter}
+	                        onChange={setDepartmentFilter}
+	                        placeholder="All depts"
+	                        className="h-8 min-w-[120px]"
+	                        compact
+	                      />
+	                      <Select value={residencyFilter} onValueChange={(v) => setResidencyFilter(v as ResidencyFilter)}>
+	                        <SelectTrigger className="h-8 w-[110px]">
+	                          <SelectValue placeholder="All" />
+	                        </SelectTrigger>
+	                        <SelectContent>
+	                          <SelectItem value="All">All</SelectItem>
+	                          <SelectItem value="In-state">In-state</SelectItem>
+	                          <SelectItem value="Out-of-state">Out-of-state</SelectItem>
+	                          <SelectItem value="International">International</SelectItem>
+	                          <SelectItem value="Unknown">Unknown</SelectItem>
+	                        </SelectContent>
+	                      </Select>
+	                      <Popover>
+	                        <PopoverTrigger asChild>
+	                          <Button variant="outline" className="h-8 min-w-[110px] justify-between text-xs">
+	                            <span>Stress: {stressRange[0]}–{stressRange[1]}</span>
+	                            <ChevronDown className="ml-2 h-3.5 w-3.5 opacity-60" />
+	                          </Button>
+	                        </PopoverTrigger>
+	                        <PopoverContent align="start" className="w-[280px] p-4">
+	                          <div className="space-y-3">
+	                            <div className="flex items-center justify-between">
+	                              <div className="text-sm font-medium">Stress range</div>
+	                              <div className="text-sm text-muted-foreground">
+	                                {stressRange[0]}–{stressRange[1]}
+	                              </div>
+	                            </div>
+	                            <Slider
+	                              value={stressRange}
+	                              min={1}
+	                              max={10}
+	                              step={1}
+	                              onValueChange={(v) => setStressRange([v[0] ?? 1, v[1] ?? 10])}
+	                            />
+	                          </div>
+	                        </PopoverContent>
+	                      </Popover>
+	                      <Select value={zipSizeMetric} onValueChange={(v) => setZipSizeMetric(v as typeof zipSizeMetric)}>
+	                        <SelectTrigger className="h-8 w-[130px]">
+	                          <SelectValue placeholder="Size" />
+	                        </SelectTrigger>
+	                        <SelectContent>
+	                          <SelectItem value="avgRent">Size: Rent</SelectItem>
+	                          <SelectItem value="avgRentBurdenPct">Size: Rent burden</SelectItem>
+	                          <SelectItem value="avgNdi">Size: NDI</SelectItem>
+	                          <SelectItem value="avgHealthcareOutOfPocketYearly">Size: OOP</SelectItem>
+	                        </SelectContent>
+	                      </Select>
+	                      <Select value={zipColorMetric} onValueChange={(v) => setZipColorMetric(v as typeof zipColorMetric)}>
+	                        <SelectTrigger className="h-8 w-[140px]">
+	                          <SelectValue placeholder="Color" />
+	                        </SelectTrigger>
+	                        <SelectContent>
+	                          <SelectItem value="avgStress">Color: Stress</SelectItem>
+	                          <SelectItem value="avgRentBurdenPct">Color: Rent burden</SelectItem>
+	                          <SelectItem value="avgNdi">Color: NDI</SelectItem>
+	                          <SelectItem value="avgHealthcareOutOfPocketYearly">Color: OOP</SelectItem>
+	                          <SelectItem value="avgHealthcarePlanSentiment">Color: Insurance</SelectItem>
+	                        </SelectContent>
+	                      </Select>
 	                    </div>
 
-	                    <div className="pointer-events-none absolute right-3 top-3 z-[400] w-[240px] rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
+	                    <div className="pointer-events-none absolute right-3 top-[60px] z-[400] w-[240px] rounded-xl border border-border/60 bg-background/70 p-3 text-xs text-foreground shadow-sm backdrop-blur">
 	                      <div className="font-medium">Legend</div>
 	                      <div className="mt-2 space-y-2">
 	                        <div>
@@ -1610,7 +1586,7 @@ export default function Dashboard() {
 	                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 	                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 	                      />
-	                      <ZoomControl position="topright" />
+	                      <ZoomControl position="bottomleft" />
 	                      <FitBounds bounds={mapBounds} />
 	                      {mapPoints.map((p) => {
 	                        const sizeValue =

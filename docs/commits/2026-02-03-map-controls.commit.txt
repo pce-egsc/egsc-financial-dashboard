@@ -1,0 +1,14 @@
+feat: Restructure map controls to fixed horizontal bar
+
+- Replace collapsible filter box with fixed top bar
+- Move Size and Color dropdowns to control bar
+- Make stress range interactive with Popover + Slider
+- Move zoom controls to bottom-left (filters only in bar)
+- Increase map min-height to 600px for consistent sizing
+- Add compact mode to MultiSelect component
+- Reposition legend below control bar
+- Remove unused filtersOpen state
+
+Fixes map sizing inconsistency on Linux/macOS and improves
+control accessibility by consolidating all filters in a
+single horizontal bar at the top.
